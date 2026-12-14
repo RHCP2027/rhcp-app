@@ -202,5 +202,6 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: .9rem; background
 .pdf .ex-img { width: 150px; height: 110px; }
 .pdf-sec { margin-top: 16px; break-inside: avoid-page; }
 .pdf-sec h2 { border-bottom: 2px solid var(--pri); padding-bottom: 4px; }
-.reg-table { border-collapse: collapse; width: 100%; font-size: 9.5pt; }
+.reg-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 9.5pt; }
+@media print { .reg-table { min-width: 0; } .tbl-wrap { overflow: visible; } }
 .reg-table th, .reg-table td { border: 1px solid #999; padding: 6px 4px; height: 26px; text-align: center; }

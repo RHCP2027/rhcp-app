@@ -47,10 +47,10 @@ export function PrintPlan({ name, plan, exById, vmax, care, signs, alarm, contac
       <div class="pdf-sec" style="break-before:page">
         <h2>Tu registro</h2>
         <p class="small">Borg disnea y Borg fatiga de miembros inferiores al terminar el último bloque rápido. Fuerza: cuántas más podías hacer en la última serie.</p>
-        <table class="reg-table">
+        <div class="tbl-wrap"><table class="reg-table">
           <thead><tr><th>Fecha</th><th>Actividad</th><th>Borg disnea</th><th>Borg piernas</th><th>FC más alta</th><th>Saturación</th><th>Fuerza: me sobraban</th><th>Síntomas / comentario</th></tr></thead>
           <tbody>{Array.from({ length: 16 }, () => <tr>{Array.from({ length: 8 }, () => <td />)}</tr>)}</tbody>
-        </table>
+        </table></div>
       </div>
     </div>
   )
