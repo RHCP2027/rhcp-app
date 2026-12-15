@@ -1,5 +1,5 @@
 // Reglas: dosis, clasificación de Borg, progresión y avisos.
-import { SYMPTOMS, BALANCE_LEVELS } from './defaults.js'
+import { SYMPTOMS, BALANCE_LEVELS, DAY_SHORT } from './defaults.js'
 
 // ---------- Formato ----------
 export const num = (x) => (x === '' || x === null || x === undefined || isNaN(Number(x)) ? null : Number(x))
@@ -206,6 +206,15 @@ export function evaluateItem(item, sectionKey, section, logs) {
     else res.reevaluar = true
   }
   return res
+}
+
+// ---------- Días asignados (0 = lunes) ----------
+export const todayIdx = (d = new Date()) => (d.getDay() + 6) % 7
+export const daysOf = (section, comp) => (section?.days?.[comp] || []).slice().sort((a, b) => a - b)
+export const daysText = (arr) => arr.map((i) => DAY_SHORT[i]).join(' · ')
+export function freqText(section, comp) {
+  const d = daysOf(section, comp)
+  return d.length ? daysText(d) : `${num(section?.freq?.[comp]) || 0} veces por semana`
 }
 
 // ---------- Semana ----------

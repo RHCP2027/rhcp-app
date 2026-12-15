@@ -218,3 +218,7 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: .9rem; background
   .tbl th, .tbl td { padding: 6px 4px; }
   .tbl input.input, .tbl select.input { width: 58px; max-width: 58px; }
 }
+
+.days { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.day { width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 700; color: var(--mut); cursor: pointer; padding: 0; }
+.day.on { background: var(--pri); border-color: var(--pri); color: #fff; }

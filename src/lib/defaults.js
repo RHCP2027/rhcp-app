@@ -35,6 +35,10 @@ export const CATEGORIES = {
 export const MODALITIES = { cinta: 'Cinta', bici: 'Bici', caminata: 'Caminata' }
 export const METHODS = { MCV: 'MCV (continuo variable)', HIIT: 'HIIT', continuo: 'Continuo' }
 
+export const DAYS = ['L', 'M', 'X', 'J', 'V', 'S', 'D']
+export const DAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+export const DAY_NAMES = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo']
+
 export const BALANCE_LEVELS = [
   'Base estable', 'Base reducida', 'En movimiento', 'Cambios de dirección', 'Perturbaciones', 'Doble tarea',
 ]

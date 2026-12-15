@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { api } from '../lib/api.js'
-import { PATIENT_COMPONENTS, SYMPTOMS, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num } from '../lib/engine.js'
+import { DAY_NAMES, PATIENT_COMPONENTS, SYMPTOMS, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
+import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, daysOf, freqText } from '../lib/engine.js'
 import { Btn, Loading, SpeakBtn, Sheet, BorgPicker, Choice, Scale10, Num, Area, Card, toast, Toaster, nav } from '../ui/ui.jsx'
 import { ExerciseRow, AerobicBlock, exInfo } from './parts.jsx'
 import { PrintPlan } from './PrintPlan.jsx'
@@ -96,6 +96,22 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   const offers = evals.filter(([, e]) => e.offer)
   const subi = evals.filter(([, e]) => e.subiRitmo)
   const [busy, setBusy] = useState(false)
+  const ti = todayIdx()
+  const all = hasCasa ? groups(casa) : []
+  const anyDays = all.some(([k]) => daysOf(casa, k).length)
+  const todayGroups = all.filter(([k]) => { const d = daysOf(casa, k); return !d.length || d.includes(ti) })
+  let rest = null
+  if (anyDays && !todayGroups.length) {
+    rest = {}
+    for (let i = 1; i <= 7; i++) {
+      const idx = (ti + i) % 7
+      const comps = all.filter(([k]) => daysOf(casa, k).includes(idx)).map(([k]) => PATIENT_COMPONENTS[k].toLowerCase())
+      if (comps.length) {
+        rest.next = { when: i === 1 ? 'mañana' : `el ${DAY_NAMES[idx]}`, what: comps.length > 1 ? `${comps.slice(0, -1).join(', ')} y ${comps[comps.length - 1]}` : comps[0] }
+        break
+      }
+    }
+  }
 
   const respond = async (it, choice) => {
     setBusy(true)
@@ -139,7 +155,13 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
         <div class="banner banner-up"><h2 style="margin:0">Subí el ritmo</h2><p style="margin:4px 0 0">La última vez te costó menos de lo buscado. Caminá un poco más rápido en la parte rápida.</p></div>
       ))}
       {!plan.message && !offers.length && !subi.length && <div style="height:4px" />}
-      {groups(casa).map(([k, items]) => (
+      {rest && (
+        <Card>
+          <h2>Hoy es día de descanso</h2>
+          {rest.next && <p style="margin:0">Próximo: <b>{rest.next.when}</b>, {rest.next.what}.</p>}
+        </Card>
+      )}
+      {todayGroups.map(([k, items]) => (
         <Card>
           <div class="comp-title">
             <h2>{PATIENT_COMPONENTS[k]}</h2>
@@ -163,7 +185,7 @@ function MiPlan({ v, plan, exById, token }) {
       <div class="row mt" style="justify-content:flex-end"><Btn kind="ghost" onClick={() => nav(`#/p/${token}/pdf`)}>Descargar PDF</Btn></div>
       {casa?.on && casa.items?.length ? groups(casa).map(([k, items]) => (
         <Card>
-          <div class="comp-title"><h2>{PATIENT_COMPONENTS[k]}</h2><span class="badge">{num(casa.freq?.[k]) || 0} veces por semana</span></div>
+          <div class="comp-title"><h2>{PATIENT_COMPONENTS[k]}</h2><span class="badge">{freqText(casa, k)}</span></div>
           {k === 'aerobico'
             ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
             : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} />)}

@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { imgUrl } from '../lib/api.js'
-import { COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
+import { DAYS, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
 import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT } from '../lib/engine.js'
 import { Btn, Card, Field, Input, Num, Area, Select, Check, Tabs, Sheet, BorgSelect, Empty, toast } from '../ui/ui.jsx'
 
@@ -68,9 +68,21 @@ export function PlanEditor({ p, lib, settings, save }) {
               <h3 style="margin:0">{label}</h3>
               <div class="row">
                 <span class="small muted">Veces por semana</span>
-                <Num value={sec.freq?.[comp]} onInput={(v) => upd((y) => { y.sections[sk].freq[comp] = v })} style="max-width:70px" />
+                <Num value={sec.freq?.[comp]} disabled={!!sec.days?.[comp]?.length} title={sec.days?.[comp]?.length ? 'Se calcula con los días marcados' : ''} onInput={(v) => upd((y) => { y.sections[sk].freq[comp] = v })} style="max-width:70px" />
                 <Btn small kind="ghost" onClick={() => addFor(comp)}>+ Agregar</Btn>
               </div>
+            </div>
+            <div class="days mt" role="group" aria-label="Días de la semana">
+              {DAYS.map((d, i) => {
+                const on = (sec.days?.[comp] || []).includes(i)
+                return <button type="button" class={`day ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => upd((y) => {
+                  const s = y.sections[sk]; s.days ||= {}
+                  const cur = s.days[comp] || []
+                  s.days[comp] = on ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)
+                  if (s.days[comp].length) s.freq[comp] = s.days[comp].length
+                })}>{d}</button>
+              })}
+              <span class="small muted">{sec.days?.[comp]?.length ? 'El paciente lo ve en Hoy esos días.' : 'Opcional. Sin días, se ve todos los días.'}</span>
             </div>
             <div class="mt">
               {items.map((it) => <ItemCard it={it} exById={exById} vmax={vmax}

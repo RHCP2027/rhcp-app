@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks'
 import { PATIENT_COMPONENTS } from '../lib/defaults.js'
-import { num, fmtBorg, todayISO, fmtDate } from '../lib/engine.js'
+import { fmtBorg, todayISO, fmtDate, freqText } from '../lib/engine.js'
 import { ExerciseRow, AerobicBlock } from './parts.jsx'
 import { Btn, nav } from '../ui/ui.jsx'
 import { lines, capSentences } from '../lib/text.js'
@@ -27,7 +27,7 @@ export function PrintPlan({ name, plan, exById, vmax, care, signs, alarm, contac
       {contacts?.length > 0 && <p><b>Contactos:</b> {contacts.map((c) => `${c.name} ${c.phone}`).join(' · ')}</p>}
       {ORDER.filter((k) => g[k]?.length).map((k) => (
         <div class="pdf-sec">
-          <h2>{PATIENT_COMPONENTS[k]} · {num(s.freq?.[k]) || 0} veces por semana</h2>
+          <h2>{PATIENT_COMPONENTS[k]} · {freqText(s, k)}</h2>
           {k === 'aerobico'
             ? g[k].map((it) => <AerobicBlock item={it} range={it.borg || s.borg} vmax={vmax} print />)
             : g[k].map((it) => <ExerciseRow item={it} exById={exById} vmax={vmax} print />)}
