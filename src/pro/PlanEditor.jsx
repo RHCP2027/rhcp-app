@@ -336,7 +336,7 @@ function AerobicForm({ it, set, vmax, sk }) {
       </div>
       <div class="tbl-wrap">
         <table class="tbl">
-          <thead><tr><th>Actual</th><th>#</th><th>Tipo</th><th>Carga {m === 'cinta' ? '%' : m === 'bici' ? 'nivel · rpm' : ''}</th><th>Tiempo</th><th>Recup. {m === 'cinta' ? '% (0 = pasiva)' : m === 'bici' ? 'nivel · rpm' : ''}</th><th>Tiempo</th><th>Rep.</th><th>Series</th><th>Paciente ve</th><th /></tr></thead>
+          <thead><tr><th>Actual</th><th>#</th><th>Tipo</th><th>Carga {m === 'cinta' ? '%' : m === 'bici' ? 'nivel · rpm' : '(por Borg)'}</th><th>Tiempo</th><th>Recup. {m === 'cinta' ? '% (0 = pasiva)' : m === 'bici' ? 'nivel · rpm' : '(por Borg)'}</th><th>Tiempo</th><th>Rep.</th><th>Series</th><th>Paciente ve</th><th /></tr></thead>
           <tbody>{ladder.map((s, i) => (
             <tr class={i === it.step ? 'cur' : ''}>
               <td><input type="radio" name="cur" checked={i === it.step} onChange={() => set({ step: i })} /></td>

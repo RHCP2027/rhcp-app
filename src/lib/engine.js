@@ -61,12 +61,28 @@ export function aerobicStepText(step, modality, vmax) {
   return s
 }
 
-export function aerobicStepShort(step) {
+// Etiqueta para el profesional: bloque completo (carga + recuperación).
+function partShort(part, modality, which) {
+  const p = part || {}
+  if (modality === 'cinta') {
+    if (which === 'r' && !num(p.pct)) return 'pausa'
+    return num(p.pct) ? `al ${p.pct} %` : ''
+  }
+  if (modality === 'bici') {
+    const v = [p.lvl ? `nivel ${p.lvl}` : '', p.rpm ? `${p.rpm} rpm` : ''].filter(Boolean).join(' · ')
+    if (v) return v
+  }
+  if (which === 'r' && num(p.pct) === 0) return 'pausa'
+  return which === 'w' ? 'rápido' : 'suave'
+}
+
+export function aerobicStepShort(step, modality) {
   if (!step) return ''
-  const w = step.w || {}
-  if (step.k === 'continuo') return `Continuo ${fmtT(w.t)} al ${w.pct ?? '–'} %`
-  if (step.k === 'HIIT') return `HIIT ${step.sets}×${step.reps} de ${fmtT(w.t)} al ${w.pct ?? '–'} %`
-  return `MCV ${step.reps}×${fmtT(w.t)} al ${w.pct ?? '–'} %`
+  const blk = (which) => [fmtT((step[which] || {}).t), partShort(step[which], modality, which)].filter(Boolean).join(' ')
+  if (step.k === 'continuo') return `Continuo: ${blk('w')}`
+  const pair = `${step.reps} × (${blk('w')} + ${blk('r')})`
+  if (step.k === 'HIIT') return `HIIT: ${step.sets > 1 ? `${step.sets} series de ` : ''}${pair}`
+  return `MCV: ${pair}`
 }
 
 export function warmText(item, vmax) {
@@ -129,7 +145,7 @@ export function itemDose(item, vmax) {
 }
 
 export function itemStepLabel(item) {
-  if (item.type === 'aerobico') return aerobicStepShort(item.ladder?.[item.step])
+  if (item.type === 'aerobico') return aerobicStepShort(item.ladder?.[item.step], item.modality)
   if (item.type === 'fuerza' || item.type === 'funcional') return strengthStepShort(item, item.ladder?.[item.step])
   if (item.type === 'equilibrio') return BALANCE_LEVELS[item.level || 0]
   return ''
