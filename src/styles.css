@@ -46,8 +46,11 @@ a { color: var(--pri); }
 .field { display: flex; flex-direction: column; gap: 4px; }
 .field-label { font-size: .85rem; font-weight: 600; color: var(--mut); }
 .field-hint { font-size: .8rem; color: var(--mut); }
-.input { font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; width: 100%; min-height: 44px; color: var(--ink); }
-.input:focus { outline: 2px solid var(--pri); outline-offset: -1px; }
+.input { font: inherit; padding: 10px 12px; border: 1.5px solid #9eacb7; border-radius: 10px; background: #f3f7f9; width: 100%; min-height: 44px; color: var(--ink); box-shadow: inset 0 1px 2px rgba(0,0,0,.06); }
+.input::placeholder { color: #8a98a3; }
+.input:hover { border-color: #7d8d99; }
+.input:focus { outline: 2px solid var(--pri); outline-offset: -1px; background: #fff; border-color: var(--pri); }
+.input:disabled { background: #e9eef1; color: var(--mut); border-style: dashed; }
 .input-num { max-width: 120px; }
 textarea.input { resize: vertical; }
 .check { display: flex; gap: 10px; align-items: center; cursor: pointer; min-height: 40px; }
