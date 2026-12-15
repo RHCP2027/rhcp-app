@@ -50,7 +50,7 @@ export function PlanEditor({ p, lib, settings, save }) {
       <Card>
         <div class="row-sb">
           <Check checked={sec.on} onChange={(v) => upd((y) => { y.sections[sk].on = v })} label={`Sección ${SECTIONS[sk].toLowerCase()} activa`} />
-          <div class="row">
+          <div class="borg-range">
             <span class="field-label">Borg objetivo</span>
             <BorgSelect value={sec.borg[0]} onChange={(v) => upd((y) => { y.sections[sk].borg[0] = v ?? 0 })} />
             <span>a</span>

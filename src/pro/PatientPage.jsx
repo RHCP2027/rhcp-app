@@ -18,8 +18,8 @@ export function PatientPage({ id, tab, me, lib, settings }) {
   const load = async () => {
     try { const [pp, ll] = await Promise.all([api.getPatient(id), api.listLogs(id)]); setP(pp); setLogs(ll) } catch (e) { toast(e.message) }
   }
-  useEffect(() => { load() }, [id])
-  if (!p) return <Loading />
+  useEffect(() => { setP(null); setLogs([]); load() }, [id])
+  if (!p || p.id !== id) return <Loading />
 
   const save = async (patch, msg = 'Guardado') => {
     try { const np = await api.savePatient({ ...p, ...patch }); setP(np); toast(msg); return np } catch (e) { toast(`No se pudo guardar: ${e.message}`) }
@@ -47,7 +47,7 @@ export function PatientPage({ id, tab, me, lib, settings }) {
         </div>
       </div>
       <Tabs tabs={{ resumen: 'Resumen', plan: 'Plan', ficha: 'Ficha', presencial: 'Sesión presencial' }} value={tab} onChange={setTab} />
-      <div class="mt">
+      <div class="mt" key={p.id}>
         {tab === 'resumen' && <Resumen p={p} logs={logs} lib={lib} me={me} save={save} reload={load} />}
         {tab === 'plan' && <PlanEditor p={p} lib={lib} settings={settings} save={save} />}
         {tab === 'ficha' && <Ficha p={p} lib={lib} save={save} />}

@@ -205,3 +205,16 @@ table.tbl { border-collapse: collapse; width: 100%; font-size: .9rem; background
 .reg-table { border-collapse: collapse; width: 100%; min-width: 560px; font-size: 9.5pt; }
 @media print { .reg-table { min-width: 0; } .tbl-wrap { overflow: visible; } }
 .reg-table th, .reg-table td { border: 1px solid #999; padding: 6px 4px; height: 26px; text-align: center; }
+
+/* Alineación en celular */
+.borg-range { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+.borg-range .input-num { width: 76px; }
+@media (max-width: 560px) {
+  .tab { flex: none; padding: 10px; font-size: .92rem; }
+  .item-card { grid-template-columns: 56px 1fr; }
+  .item-card img, .item-card .item-ph { width: 56px; height: 44px; }
+  .item-card > .row { grid-column: 1 / -1; justify-content: flex-start !important; }
+  .comp-head { flex-direction: column; align-items: flex-start; }
+  .tbl th, .tbl td { padding: 6px 4px; }
+  .tbl input.input, .tbl select.input { width: 58px; max-width: 58px; }
+}
