@@ -42,6 +42,8 @@ const demo = {
     const db = load()
     return clone(db.patients.filter((p) => !p.archived).map((p) => ({ ...p, logs: db.logs.filter((l) => l.patient_id === p.id) })))
   },
+  async listArchived() { return clone(load().patients.filter((p) => p.archived)) },
+  async deletePatient(id) { const db = load(); db.patients = db.patients.filter((p) => p.id !== id); db.logs = db.logs.filter((l) => l.patient_id !== id); save(db) },
   async getPatient(id) { const db = load(); const p = db.patients.find((x) => x.id === id); return p ? clone(p) : null },
   async savePatient(p) {
     const db = load(); p = clone(p); p.updated_at = now()
@@ -109,6 +111,11 @@ const supa = {
     const since = new Date(Date.now() - 90 * 86400000).toISOString().slice(0, 10)
     const logs = check(await client().from('logs').select('*').gte('date', since))
     return ps.map((p) => ({ ...p, logs: logs.filter((l) => l.patient_id === p.id) }))
+  },
+  async listArchived() { return check(await client().from('patients').select('*').eq('archived', true).order('last_name')) },
+  async deletePatient(id) {
+    const rows = check(await client().from('patients').delete().eq('id', id).select('id'))
+    if (!rows?.length) throw new Error('Solo un administrador puede eliminar pacientes.')
   },
   async getPatient(id) { return check(await client().from('patients').select('*').eq('id', id).single()) },
   async savePatient(p) {

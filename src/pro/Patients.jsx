@@ -16,6 +16,11 @@ export function Patients({ me, lib, settings }) {
   const [mine, setMine] = useState(localStorage.getItem('rhcp_mine') === '1')
   const [q, setQ] = useState('')
   const [nuevo, setNuevo] = useState(false)
+  const [arch, setArch] = useState(null)
+  const showArch = async () => {
+    if (arch) { setArch(null); return }
+    try { setArch(await api.listArchived()) } catch (e) { toast(e.message) }
+  }
   useEffect(() => { api.listPatients().then(setList).catch((e) => { toast(e.message); setList([]) }) }, [])
   const name = exNamer(lib)
 
@@ -62,6 +67,20 @@ export function Patients({ me, lib, settings }) {
           </div>
         ))}
         {!rows.length && <Empty>No hay pacientes{mine ? ' asignados a vos' : ''}.</Empty>}
+      </div>
+      <div class="mt">
+        <Btn kind="ghost" small onClick={showArch}>{arch ? 'Ocultar archivados' : 'Ver archivados'}</Btn>
+        {arch && (
+          <div class="plist mt">
+            {arch.map((p) => (
+              <div class="prow" onClick={() => nav(`#/paciente/${p.id}`)}>
+                <div><b>{p.last_name ? `${p.last_name}, ` : ''}{p.first_name}</b></div>
+                <div class="small muted">Archivado</div>
+              </div>
+            ))}
+            {!arch.length && <Empty>No hay pacientes archivados.</Empty>}
+          </div>
+        )}
       </div>
       {nuevo && <NewPatient me={me} settings={settings} onClose={() => setNuevo(false)} />}
     </div>

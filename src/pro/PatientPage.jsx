@@ -33,6 +33,22 @@ export function PatientPage({ id, tab, me, lib, settings }) {
       contacts={p.plan.contacts?.length ? p.plan.contacts : settings.contacts || []} back={`#/paciente/${id}`} />
   }
 
+  const full = `${p.first_name} ${p.last_name}`.trim()
+  const archive = async () => {
+    if (!confirm(`¿Archivar a ${full}? Sale de la lista de pacientes y se desactiva su link. El plan y los registros se conservan. Se puede restaurar.`)) return
+    if (await save({ archived: true, link_active: false }, 'Paciente archivado')) nav('#/pacientes')
+  }
+  const restore = async () => {
+    if (!confirm(`¿Restaurar a ${full}? Vuelve a la lista. El link sigue desactivado: si hace falta, activalo en Resumen.`)) return
+    await save({ archived: false }, 'Paciente restaurado')
+  }
+  const remove = async () => {
+    if (!confirm(`¿Eliminar a ${full}? Se borran la ficha, el plan y todos sus registros. No se puede deshacer.`)) return
+    const typed = prompt(`Para confirmar, escribí el apellido del paciente: ${p.last_name || p.first_name}`)
+    if (typed === null) return
+    if (typed.trim().toLowerCase() !== (p.last_name || p.first_name).trim().toLowerCase()) { toast('El apellido no coincide. No se eliminó.'); return }
+    try { await api.deletePatient(p.id); toast('Paciente eliminado'); nav('#/pacientes') } catch (e) { toast(`No se pudo eliminar: ${e.message}`) }
+  }
   const phone = String(p.ficha?.phone || '').replace(/\D/g, '')
   return (
     <div class="wrap">
@@ -44,8 +60,16 @@ export function PatientPage({ id, tab, me, lib, settings }) {
         <div class="row">
           {phone && <a class="btn btn-wa btn-sm" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">WhatsApp</a>}
           <Btn kind="line" small onClick={() => nav(`#/paciente/${id}/pdf`)}>PDF</Btn>
+          {!p.archived && <Btn kind="line" small onClick={archive}>Archivar</Btn>}
+          {me.is_admin && <Btn kind="danger" small onClick={remove}>Eliminar</Btn>}
         </div>
       </div>
+      {p.archived && (
+        <div class="card mb row-sb" style="background:#fff7e0">
+          <div><b>Paciente archivado.</b> <span class="small">No aparece en la lista y su link no funciona. Los datos se conservan.</span></div>
+          <Btn small onClick={restore}>Restaurar</Btn>
+        </div>
+      )}
       <Tabs tabs={{ resumen: 'Resumen', plan: 'Plan', ficha: 'Ficha', presencial: 'Sesión presencial' }} value={tab} onChange={setTab} />
       <div class="mt" key={p.id}>
         {tab === 'resumen' && <Resumen p={p} logs={logs} lib={lib} me={me} save={save} reload={load} />}

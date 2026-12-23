@@ -95,7 +95,15 @@ drop policy if exists pro_admin on professionals;
 create policy pro_admin on professionals for all to authenticated using (is_admin()) with check (is_admin());
 
 drop policy if exists pat_all on patients;
-create policy pat_all on patients for all to authenticated using (is_pro()) with check (is_pro());
+-- Todos los profesionales leen, crean y editan; solo administradores eliminan.
+drop policy if exists pat_sel on patients;
+create policy pat_sel on patients for select to authenticated using (is_pro());
+drop policy if exists pat_ins on patients;
+create policy pat_ins on patients for insert to authenticated with check (is_pro());
+drop policy if exists pat_upd on patients;
+create policy pat_upd on patients for update to authenticated using (is_pro()) with check (is_pro());
+drop policy if exists pat_del on patients;
+create policy pat_del on patients for delete to authenticated using (is_admin());
 drop policy if exists log_all on logs;
 create policy log_all on logs for all to authenticated using (is_pro()) with check (is_pro());
 drop policy if exists ex_all on exercises;
