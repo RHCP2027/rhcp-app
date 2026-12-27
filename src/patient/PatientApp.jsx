@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { api } from '../lib/api.js'
 import { DAY_NAMES, PATIENT_COMPONENTS, SYMPTOMS, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, daysOf, freqText } from '../lib/engine.js'
+import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, daysOf, itemDays, compFreq, routineText, freqText } from '../lib/engine.js'
 import { Btn, Loading, SpeakBtn, Sheet, BorgPicker, Choice, Scale10, Num, Area, Card, toast, Toaster, nav } from '../ui/ui.jsx'
 import { ExerciseRow, AerobicBlock, exInfo } from './parts.jsx'
 import { PrintPlan } from './PrintPlan.jsx'
@@ -99,7 +99,8 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   const ti = todayIdx()
   const all = hasCasa ? groups(casa) : []
   const anyDays = all.some(([k]) => daysOf(casa, k).length)
-  const todayGroups = all.filter(([k]) => { const d = daysOf(casa, k); return !d.length || d.includes(ti) })
+  const isToday = (it) => { const d = itemDays(casa, it); return !d.length || d.includes(ti) }
+  const todayGroups = all.map(([k, its]) => [k, its.filter(isToday)]).filter(([, its]) => its.length)
   let rest = null
   if (anyDays && !todayGroups.length) {
     rest = {}
@@ -165,7 +166,7 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
         <Card>
           <div class="comp-title">
             <h2>{PATIENT_COMPONENTS[k]}</h2>
-            <Dots done={weekCount(v.logs, 'casa', k, casa.items)} total={num(casa.freq?.[k]) || 0} />
+            <Dots done={weekCount(v.logs, 'casa', k, casa.items)} total={compFreq(casa, k)} />
           </div>
           {k === 'aerobico'
             ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
@@ -188,7 +189,7 @@ function MiPlan({ v, plan, exById, token }) {
           <div class="comp-title"><h2>{PATIENT_COMPONENTS[k]}</h2><span class="badge">{freqText(casa, k)}</span></div>
           {k === 'aerobico'
             ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
-            : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} />)}
+            : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} days={routineText(casa, it)} />)}
         </Card>
       )) : <Card><p>Tus sesiones son presenciales con el equipo.</p></Card>}
     </div>
@@ -245,7 +246,12 @@ function question(item) {
 
 function Registro({ v, plan, exById, token, onClose, onSaved }) {
   const casa = plan.sections.casa
-  const gs = groups(casa)
+  // Los ejercicios de la otra rutina quedan aparte, para no registrarlos por error.
+  const ti = todayIdx()
+  const [other, setOther] = useState(false)
+  const offToday = (it) => { const d = itemDays(casa, it); return !!it.rut && d.length > 0 && !d.includes(ti) }
+  const hasOther = casa.items.some(offToday)
+  const gs = groups(casa).map(([k, its]) => [k, its.filter((it) => other || !offToday(it))]).filter(([, its]) => its.length)
   const [did, setDid] = useState({})
   const [items, setItems] = useState({})
   const [sym, setSym] = useState([])
@@ -275,6 +281,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved }) {
   return (
     <Sheet title="Registrar hoy" onClose={onClose} footer={<><Btn kind="line" onClick={onClose}>Cancelar</Btn><Btn disabled={busy} onClick={save}>Guardar</Btn></>}>
       <p class="muted small">Todo es opcional. Marcá lo que hiciste.</p>
+      {hasOther && <button type="button" class="link-btn" onClick={() => setOther(!other)}>{other ? 'Ver solo la rutina de hoy' : 'Hice la rutina de otro día'}</button>}
       {gs.map(([k, its]) => (
         <Card class="card-tight">
           <div class="toggle-card" onClick={() => setDid((d) => ({ ...d, [k]: !d[k] }))}>
