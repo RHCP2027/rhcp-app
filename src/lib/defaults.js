@@ -115,7 +115,7 @@ export function emptyPlan() {
 
 export function emptyFicha() {
   return {
-    phone: '', age: '', motivo: '',
+    phone: '', age: '', motivo: '', medicacion: '', betabloqueantes: false,
     pc6m: { m: '', pct: '', spo2: '', bd: '', bm: '', fc: '' },
     ergo: { mets: '', fcpico: '', sintomas: false, detalle: '' },
     fcmaxTrabajo: '',

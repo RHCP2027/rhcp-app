@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks'
 import QRCode from 'qrcode'
 import { api } from '../lib/api.js'
 import { SECTIONS, SYMPTOMS, newToken, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { patientAlerts, evaluateItem, itemStepLabel, classify, fmtDate, num, todayISO } from '../lib/engine.js'
+import { patientAlerts, evaluateItem, itemStepLabel, classify, fmtDate, num, todayISO, bikeLoadMissing, BIKE_LOAD_NOTICE } from '../lib/engine.js'
 import { Btn, Card, Loading, Tabs, Empty, nav, toast } from '../ui/ui.jsx'
 import { exNamer } from './Patients.jsx'
 import { Ficha } from './Ficha.jsx'
@@ -95,10 +95,13 @@ function LinkCard({ p, save }) {
       </Card>
     )
   }
+  const bikeNotice = p.plan?.sections?.casa?.on && p.plan.sections.casa.items.some(bikeLoadMissing)
+  const notice = bikeNotice && <p class="small" style="color:var(--amb);margin:0 0 8px"><b>Bici.</b> {BIKE_LOAD_NOTICE}</p>
   if (!p.token) {
     return (
       <Card>
         <h3>Link del paciente</h3>
+        {notice}
         <Btn onClick={() => save({ token: newToken(), link_active: true, link_since: new Date().toISOString() }, 'Link generado')}>Generar link</Btn>
       </Card>
     )
@@ -111,6 +114,7 @@ function LinkCard({ p, save }) {
       <div class="row mt" style="align-items:flex-start">
         {qr && p.link_active && <img class="qr" src={qr} alt="Código QR del link" />}
         <div class="stack" style="flex:1;min-width:220px">
+          {notice}
           <div class="linkbox">{url}</div>
           <div class="row">
             <Btn small kind="ghost" onClick={async () => { await navigator.clipboard?.writeText(url); toast('Link copiado') }}>Copiar</Btn>
