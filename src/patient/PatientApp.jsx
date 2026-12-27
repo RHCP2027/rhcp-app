@@ -1,14 +1,13 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { api } from '../lib/api.js'
 import { DAY_NAMES, PATIENT_COMPONENTS, SYMPTOMS, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, daysOf, itemDays, compFreq, routineText, freqText } from '../lib/engine.js'
+import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, itemDays, routineText, planGroups, groupDays, groupFreq, groupFreqText } from '../lib/engine.js'
 import { Btn, Loading, SpeakBtn, Sheet, BorgPicker, Choice, Scale10, Num, Area, Card, toast, Toaster, nav } from '../ui/ui.jsx'
 import { ExerciseRow, AerobicBlock, exInfo } from './parts.jsx'
 import { PrintPlan } from './PrintPlan.jsx'
 import { speak } from '../lib/speech.js'
 import { lines, capSentences } from '../lib/text.js'
 
-const ORDER = ['aerobico', 'fuerza', 'funcional', 'equilibrio', 'flexibilidad', 'respiratorio']
 
 const NavIcon = {
   hoy: <svg viewBox="0 0 24 24"><path fill="currentColor" d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm-7-8h5v5h-5z" /></svg>,
@@ -82,11 +81,9 @@ function Dots({ done, total }) {
   )
 }
 
-function groups(section) {
-  const g = {}
-  for (const it of section?.items || []) (g[it.type] ||= []).push(it)
-  return ORDER.filter((k) => g[k]?.length).map((k) => [k, g[k]])
-}
+// Rutina A, después B, después los ejercicios sin letra.
+const byRoutine = (items) => [...items].sort((a, b) => (a.rut || 'Z').localeCompare(b.rut || 'Z'))
+const nextParts = (items) => [...new Set(items.map((it) => (it.blk && it.type !== 'aerobico' ? 'rutina de ejercicios' : PATIENT_COMPONENTS[it.type].toLowerCase())))]
 
 function Hoy({ v, plan, exById, token, onReg, reload }) {
   const casa = plan.sections?.casa
@@ -97,16 +94,17 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   const subi = evals.filter(([, e]) => e.subiRitmo)
   const [busy, setBusy] = useState(false)
   const ti = todayIdx()
-  const all = hasCasa ? groups(casa) : []
-  const anyDays = all.some(([k]) => daysOf(casa, k).length)
+  const all = hasCasa ? planGroups(casa.items) : []
+  const anyDays = all.some((g) => groupDays(casa, g.items).length)
   const isToday = (it) => { const d = itemDays(casa, it); return !d.length || d.includes(ti) }
-  const todayGroups = all.map(([k, its]) => [k, its.filter(isToday)]).filter(([, its]) => its.length)
+  const todayGroups = planGroups(hasCasa ? casa.items.filter(isToday) : [])
+  const full = (k) => all.find((g) => g.key === k).items
   let rest = null
   if (anyDays && !todayGroups.length) {
     rest = {}
     for (let i = 1; i <= 7; i++) {
       const idx = (ti + i) % 7
-      const comps = all.filter(([k]) => daysOf(casa, k).includes(idx)).map(([k]) => PATIENT_COMPONENTS[k].toLowerCase())
+      const comps = nextParts(casa.items.filter((it) => itemDays(casa, it).includes(idx)))
       if (comps.length) {
         rest.next = { when: i === 1 ? 'mañana' : `el ${DAY_NAMES[idx]}`, what: comps.length > 1 ? `${comps.slice(0, -1).join(', ')} y ${comps[comps.length - 1]}` : comps[0] }
         break
@@ -162,11 +160,11 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
           {rest.next && <p style="margin:0">Próximo: <b>{rest.next.when}</b>, {rest.next.what}.</p>}
         </Card>
       )}
-      {todayGroups.map(([k, items]) => (
+      {todayGroups.map(({ key: k, label, items }) => (
         <Card>
           <div class="comp-title">
-            <h2>{PATIENT_COMPONENTS[k]}</h2>
-            <Dots done={weekCount(v.logs, 'casa', k, casa.items)} total={compFreq(casa, k)} />
+            <h2>{label}</h2>
+            <Dots done={weekCount(v.logs, 'casa', full(k))} total={groupFreq(casa, full(k))} />
           </div>
           {k === 'aerobico'
             ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
@@ -184,9 +182,9 @@ function MiPlan({ v, plan, exById, token }) {
   return (
     <div class="stack">
       <div class="row mt" style="justify-content:flex-end"><Btn kind="ghost" onClick={() => nav(`#/p/${token}/pdf`)}>Descargar PDF</Btn></div>
-      {casa?.on && casa.items?.length ? groups(casa).map(([k, items]) => (
+      {casa?.on && casa.items?.length ? planGroups(byRoutine(casa.items)).map(({ key: k, label, items }) => (
         <Card>
-          <div class="comp-title"><h2>{PATIENT_COMPONENTS[k]}</h2><span class="badge">{freqText(casa, k)}</span></div>
+          <div class="comp-title"><h2>{label}</h2><span class="badge">{groupFreqText(casa, items)}</span></div>
           {k === 'aerobico'
             ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
             : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} days={routineText(casa, it)} />)}
@@ -251,7 +249,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved }) {
   const [other, setOther] = useState(false)
   const offToday = (it) => { const d = itemDays(casa, it); return !!it.rut && d.length > 0 && !d.includes(ti) }
   const hasOther = casa.items.some(offToday)
-  const gs = groups(casa).map(([k, its]) => [k, its.filter((it) => other || !offToday(it))]).filter(([, its]) => its.length)
+  const gs = planGroups(casa.items.filter((it) => other || !offToday(it)))
   const [did, setDid] = useState({})
   const [items, setItems] = useState({})
   const [sym, setSym] = useState([])
@@ -261,9 +259,10 @@ function Registro({ v, plan, exById, token, onClose, onSaved }) {
 
   const save = async () => {
     const out = {}
-    for (const [k, its] of gs) {
-      if (!did[k]) continue
+    for (const { key, items: its } of gs) {
+      if (!did[key]) continue
       for (const it of its) {
+        const k = it.type
         const e = items[it.id] || {}
         if (k === 'aerobico') out[it.id] = { step: it.step, bd: e.bd ?? null, bm: e.bm ?? null, fcmax: e.fcmax || null, fcmin: e.fcmin || null, spo2: e.spo2 || null }
         else if (k === 'fuerza' || k === 'funcional') { if (e.skip) continue; out[it.id] = { step: it.step, rir: e.rir ?? null } }
@@ -282,13 +281,14 @@ function Registro({ v, plan, exById, token, onClose, onSaved }) {
     <Sheet title="Registrar hoy" onClose={onClose} footer={<><Btn kind="line" onClick={onClose}>Cancelar</Btn><Btn disabled={busy} onClick={save}>Guardar</Btn></>}>
       <p class="muted small">Todo es opcional. Marcá lo que hiciste.</p>
       {hasOther && <button type="button" class="link-btn" onClick={() => setOther(!other)}>{other ? 'Ver solo la rutina de hoy' : 'Hice la rutina de otro día'}</button>}
-      {gs.map(([k, its]) => (
+      {gs.map(({ key, label, items: its }) => (
         <Card class="card-tight">
-          <div class="toggle-card" onClick={() => setDid((d) => ({ ...d, [k]: !d[k] }))}>
-            <b>{PATIENT_COMPONENTS[k]}</b>
-            <button type="button" class={`switch ${did[k] ? 'on' : ''}`} aria-label={`Hice ${PATIENT_COMPONENTS[k]}`} />
+          <div class="toggle-card" onClick={() => setDid((d) => ({ ...d, [key]: !d[key] }))}>
+            <b>{label}</b>
+            <button type="button" class={`switch ${did[key] ? 'on' : ''}`} aria-label={`Hice ${label}`} />
           </div>
-          {did[k] && its.map((it) => {
+          {did[key] && its.map((it) => {
+            const k = it.type
             const e = items[it.id] || {}
             if (k === 'aerobico') {
               const range = it.borg || casa.borg

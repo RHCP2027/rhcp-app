@@ -199,4 +199,13 @@ export const EJERCICIOS = [
   { id: 'huff', name: 'Huff para sacar secreciones', cat: 'respiratorio', modo: 'reps', images: ['huff.jpg'],
     how: 'Sentado, con el tronco apenas hacia adelante, tomá aire lento por la nariz. Abrí la boca y soltá el aire rápido, como para empañar un vidrio. Después respirá suave.',
     care: 'Evitá la tos violenta. Si te mareás, pará.' },
+  { id: 'dorsiflexion_asistida', name: 'Llevar el pie hacia arriba con ayuda', cat: 'funcional', modo: 'reps', images: ['dorsiflexion_asistida.jpg'],
+    how: 'Sentado, con la pierna estirada, pasá una banda o corbata por la planta del pie. Primero pensá en subir la punta del pie e intentalo con toda tu intención. Después ayudate tirando de la banda y volvé despacio.',
+    care: 'Intentá mover el pie en cada repetición, aunque se mueva poco. La banda solo ayuda.' },
+  { id: 'flexiones_rodillas', name: 'Flexiones con rodillas apoyadas', cat: 'funcional', modo: 'reps', images: ['flexiones_con_rodillas.jpg'],
+    how: 'Apoyá las manos al ancho de los hombros y las rodillas en el piso. Doblá los codos y bajá el pecho. Empujá hasta estirar los brazos.',
+    care: 'Mantené la espalda y la cadera alineadas.' },
+  { id: 'estocada_lateral', name: 'Estocada lateral', cat: 'fuerza', modo: 'kg', images: ['estocada_lateral.jpg'],
+    how: 'De pie, con un peso entre las manos. Da un paso amplio hacia el costado, doblá esa rodilla y llevá la cadera hacia atrás. Empujá para volver y, al terminar, cambiá de lado.',
+    care: 'Mantené los dos pies apoyados y la espalda recta.' },
 ]
