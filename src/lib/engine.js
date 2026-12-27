@@ -46,6 +46,14 @@ function intensity(part, modality, vmax, label) {
   return label
 }
 
+// Bici con algún bloque sin nivel ni RPM. La pausa del HIIT puede ser pasiva.
+export function bikeLoadMissing(item) {
+  if (item?.type !== 'aerobico' || item.modality !== 'bici') return false
+  const empty = (part) => !num(part?.lvl) && !num(part?.rpm)
+  return (item.ladder || []).some((s) => empty(s.w) || (s.k === 'MCV' && empty(s.r)))
+}
+export const BIKE_LOAD_NOTICE = 'Falta el nivel o las RPM. El paciente verá los minutos y el Borg.'
+
 export function aerobicStepText(step, modality, vmax) {
   if (!step) return ''
   const w = step.w || {}, r = step.r || {}

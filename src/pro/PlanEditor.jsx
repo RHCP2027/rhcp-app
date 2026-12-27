@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { imgUrl } from '../lib/api.js'
 import { DAYS, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT } from '../lib/engine.js'
+import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT, bikeLoadMissing, BIKE_LOAD_NOTICE } from '../lib/engine.js'
 import { Btn, Card, Field, Input, Num, Area, Select, Check, Tabs, Sheet, BorgSelect, Empty, toast } from '../ui/ui.jsx'
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -327,6 +327,7 @@ function AerobicForm({ it, set, vmax, sk }) {
       {m === 'cinta' && !num(vmax) && <p class="small" style="color:var(--amb)">Falta la velocidad máxima del test incremental en la ficha. Sin ella, el paciente ve el % y no los km/h.</p>}
       {m === 'cinta' && num(vmax) && <p class="small muted">Velocidad máxima del test incremental: {String(vmax).replace('.', ',')} km/h. Entrada en calor y vuelta a la calma al 50 %, 3 min.</p>}
       {m === 'bici' && <p class="small muted">Nivel de resistencia de la bici y RPM. La intensidad se controla con el Borg.</p>}
+      {bikeLoadMissing(it) && <p class="small" style="color:var(--amb)">{BIKE_LOAD_NOTICE}</p>}
       {m === 'caminata' && <p class="small muted">La intensidad se guía solo por el Borg. En casa, cada 4 sesiones en rango se ofrece el escalón siguiente.</p>}
       <div class="row-sb"><b>Escalera</b>
         <div class="row">

@@ -32,6 +32,9 @@ export function Ficha({ p, lib, save }) {
           <Field label="Celular (WhatsApp)" hint="Con código de país. Ej.: 5492920123456"><Input type="tel" value={f.phone} onInput={(v) => set('phone', v)} /></Field>
         </div>
         <Field label="Motivo de ingreso"><Area value={f.motivo} onInput={(v) => set('motivo', v)} rows={2} /></Field>
+        <Field label="Medicación" hint="Una por línea."><Area value={f.medicacion} onInput={(v) => set('medicacion', v)} rows={2} /></Field>
+        <Check checked={f.betabloqueantes} onChange={(v) => set('betabloqueantes', v)} label="Toma betabloqueantes" />
+        {f.betabloqueantes && <p class="small muted">Los betabloqueantes bajan la FC. Interpretar la FC junto con el Borg.</p>}
       </Card>
 
       <Card class="stack">
