@@ -113,6 +113,8 @@ export function emptyPlan() {
   }
 }
 
+export const TI_TIPOS = { cinta: 'Cinta', bici: 'Bici o elíptico', shuttle: 'Shuttle test' }
+
 export function emptyFicha() {
   return {
     phone: '', age: '', motivo: '', medicacion: '', betabloqueantes: false,
@@ -120,6 +122,7 @@ export function emptyFicha() {
     ergo: { mets: '', fcpico: '', sintomas: false, detalle: '' },
     fcmaxTrabajo: '',
     vmax: '',
+    ti: { tipo: 'cinta', nivel: '', rpm: '', metros: '', vel: '', bd: '', bm: '', fc: '' },
     entrenamiento: { metodo: '', pct: '', valores: '' },
     o2: { usa: false, reposo: '', esfuerzo: '' },
     consent: { ok: false, fecha: '' },
