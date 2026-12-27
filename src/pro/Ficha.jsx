@@ -1,5 +1,5 @@
 import { useState } from 'preact/hooks'
-import { emptyFicha, TI_TIPOS } from '../lib/defaults.js'
+import { emptyFicha, SEXOS, TI_TIPOS } from '../lib/defaults.js'
 import { oneRM } from '../lib/engine.js'
 import { Btn, Card, Field, Input, Num, Area, Select, Check, BorgSelect } from '../ui/ui.jsx'
 import { exNamer } from './Patients.jsx'
@@ -30,6 +30,7 @@ export function Ficha({ p, lib, save }) {
           <Field label="Nombre"><Input value={names.first_name} onInput={(v) => { setDirty(true); setNames({ ...names, first_name: v }) }} /></Field>
           <Field label="Apellido"><Input value={names.last_name} onInput={(v) => { setDirty(true); setNames({ ...names, last_name: v }) }} /></Field>
           <Field label="Edad"><Num value={f.age} onInput={(v) => set('age', v)} /></Field>
+          <Field label="Sexo"><Select value={f.sexo} onChange={(v) => set('sexo', v)} options={SEXOS} /></Field>
           <Field label="Celular (WhatsApp)" hint="Con código de país. Ej.: 5492920123456"><Input type="tel" value={f.phone} onInput={(v) => set('phone', v)} /></Field>
         </div>
         <Field label="Motivo de ingreso"><Area value={f.motivo} onInput={(v) => set('motivo', v)} rows={2} /></Field>

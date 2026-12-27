@@ -117,9 +117,11 @@ export function emptyPlan() {
 
 export const TI_TIPOS = { cinta: 'Cinta', bici: 'Bici o elíptico', shuttle: 'Shuttle test' }
 
+export const SEXOS = { '': 'Sin cargar', mujer: 'Mujer', varon: 'Varón' }
+
 export function emptyFicha() {
   return {
-    phone: '', age: '', motivo: '', medicacion: '', betabloqueantes: false,
+    phone: '', age: '', sexo: '', motivo: '', medicacion: '', betabloqueantes: false,
     pc6m: { m: '', pct: '', spo2: '', bd: '', bm: '', fc: '' },
     ergo: { mets: '', fcpico: '', sintomas: false, detalle: '' },
     fcmaxTrabajo: '',
