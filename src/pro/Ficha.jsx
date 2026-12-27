@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
-import { emptyFicha } from '../lib/defaults.js'
+import { emptyFicha, TI_TIPOS } from '../lib/defaults.js'
 import { oneRM } from '../lib/engine.js'
-import { Btn, Card, Field, Input, Num, Area, Check, BorgSelect } from '../ui/ui.jsx'
+import { Btn, Card, Field, Input, Num, Area, Select, Check, BorgSelect } from '../ui/ui.jsx'
 import { exNamer } from './Patients.jsx'
 
 export function Ficha({ p, lib, save }) {
@@ -16,6 +16,7 @@ export function Ficha({ p, lib, save }) {
       o[ks[0]] = v; return y
     })
   }
+  const ti = { ...emptyFicha().ti, ...(f.ti || {}) }
   const name = exNamer(lib)
   const tests = []
   for (const sk of ['casa', 'presencial']) for (const it of p.plan.sections[sk].items) {
@@ -63,7 +64,24 @@ export function Ficha({ p, lib, save }) {
         <h3>Referencias para planificar</h3>
         <div class="grid2">
           <Field label="FC máxima de trabajo (lpm)" hint="Se marca en rojo si un registro la supera."><Num value={f.fcmaxTrabajo} onInput={(v) => set('fcmaxTrabajo', v)} /></Field>
-          <Field label="Test incremental: velocidad máxima (km/h)" hint="Base del % en cinta."><Num value={f.vmax} onInput={(v) => set('vmax', v)} /></Field>
+        </div>
+        <b class="mt">Test incremental</b>
+        <div class="grid3">
+          <Field label="Tipo de test"><Select value={ti.tipo} onChange={(v) => set('ti.tipo', v)} options={TI_TIPOS} /></Field>
+          {ti.tipo === 'cinta' && <Field label="Velocidad máxima (km/h)" hint="Base del % en cinta."><Num value={f.vmax} onInput={(v) => set('vmax', v)} /></Field>}
+          {ti.tipo === 'bici' && <>
+            <Field label="Nivel máximo"><Num value={ti.nivel} onInput={(v) => set('ti.nivel', v)} /></Field>
+            <Field label="RPM" hint="Vueltas de pedal por minuto."><Num value={ti.rpm} onInput={(v) => set('ti.rpm', v)} /></Field>
+          </>}
+          {ti.tipo === 'shuttle' && <>
+            <Field label="Metros"><Num value={ti.metros} onInput={(v) => set('ti.metros', v)} /></Field>
+            <Field label="Velocidad del último nivel (km/h)"><Num value={ti.vel} onInput={(v) => set('ti.vel', v)} /></Field>
+          </>}
+        </div>
+        <div class="grid3">
+          <Field label="Borg final disnea"><BorgSelect value={ti.bd} onChange={(v) => set('ti.bd', v)} /></Field>
+          <Field label="Borg final MMII"><BorgSelect value={ti.bm} onChange={(v) => set('ti.bm', v)} /></Field>
+          <Field label="FC final (lpm)"><Num value={ti.fc} onInput={(v) => set('ti.fc', v)} /></Field>
         </div>
         <b class="mt">Entrenamiento definido</b>
         <div class="grid3">

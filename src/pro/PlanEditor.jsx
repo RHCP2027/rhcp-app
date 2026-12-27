@@ -132,7 +132,7 @@ export function PlanEditor({ p, lib, settings, save }) {
         <Btn disabled={!dirty} onClick={async () => { const r = await save({ plan }, 'Plan guardado'); if (r) setDirty(false) }}>Guardar plan</Btn>
       </div>
 
-      {edit && <ItemEditor key={`${edit.item.id}-${edit.item.exId}`} item={edit.item} isNew={edit.isNew} sk={sk} exById={exById} vmax={vmax}
+      {edit && <ItemEditor key={`${edit.item.id}-${edit.item.exId}`} item={edit.item} isNew={edit.isNew} sk={sk} exById={exById} vmax={vmax} ti={p.ficha?.ti}
         onPickEx={(item) => setPick({ comp: item.type, item })}
         onClose={() => setEdit(null)} onOk={(it) => { putItem(it); setEdit(null) }} />}
       {pick && <Picker lib={lib} cat={DEFAULT_CAT[pick.comp]} onClose={() => setPick(null)} onPick={onPick} />}
@@ -196,7 +196,7 @@ export function Picker({ lib, cat, onPick, onClose }) {
   )
 }
 
-function ItemEditor({ item: init, isNew, sk, exById, vmax, onClose, onOk, onPickEx }) {
+function ItemEditor({ item: init, isNew, sk, exById, vmax, ti, onClose, onOk, onPickEx }) {
   const [it, setIt] = useState(init)
   const set = (patch) => setIt((x) => ({ ...x, ...patch }))
   const ex = it.exId ? exById[it.exId] : null
@@ -204,7 +204,7 @@ function ItemEditor({ item: init, isNew, sk, exById, vmax, onClose, onOk, onPick
   return (
     <Sheet title={`${isNew ? 'Agregar' : 'Editar'}: ${title}`} onClose={onClose} wide
       footer={<><Btn kind="line" onClick={onClose}>Cancelar</Btn><Btn onClick={() => onOk(it)}>Aceptar</Btn></>}>
-      {it.type === 'aerobico' ? <AerobicForm it={it} set={set} vmax={vmax} sk={sk} /> : (
+      {it.type === 'aerobico' ? <AerobicForm it={it} set={set} vmax={vmax} ti={ti} sk={sk} /> : (
         <div class="stack">
           {it.type !== 'respiratorio' || ex ? (
             <div class="row">
@@ -317,7 +317,7 @@ function StrengthForm({ it, set }) {
 
 const minOf = (t) => (t ? Math.round((t / 60) * 100) / 100 : '')
 
-function AerobicForm({ it, set, vmax, sk }) {
+function AerobicForm({ it, set, vmax, ti, sk }) {
   const ladder = it.ladder || []
   const setStep = (i, fn) => { const l = clone(ladder); fn(l[i]); set({ ladder: l }) }
   const m = it.modality
@@ -347,6 +347,7 @@ function AerobicForm({ it, set, vmax, sk }) {
       {m === 'cinta' && !num(vmax) && <p class="small" style="color:var(--amb)">Falta la velocidad máxima del test incremental en la ficha. Sin ella, el paciente ve el % y no los km/h.</p>}
       {m === 'cinta' && num(vmax) && <p class="small muted">Velocidad máxima del test incremental: {String(vmax).replace('.', ',')} km/h. Entrada en calor y vuelta a la calma al 50 %, 3 min.</p>}
       {m === 'bici' && <p class="small muted">Nivel de resistencia de la bici y RPM. La intensidad se controla con el Borg.</p>}
+      {m === 'bici' && num(ti?.nivel) && <p class="small muted">Test incremental: nivel máximo {ti.nivel}{num(ti.rpm) ? ` a ${ti.rpm} rpm` : ''}. El nivel de trabajo lo elegís vos.</p>}
       {bikeLoadMissing(it) && <p class="small" style="color:var(--amb)">{BIKE_LOAD_NOTICE}</p>}
       {m === 'caminata' && <p class="small muted">La intensidad se guía solo por el Borg. En casa, cada 4 sesiones en rango se ofrece el escalón siguiente.</p>}
       <div class="row-sb"><b>Escalera</b>
