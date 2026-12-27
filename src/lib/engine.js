@@ -234,11 +234,28 @@ export function evaluateItem(item, sectionKey, section, logs) {
 
 // ---------- Días asignados (0 = lunes) ----------
 export const todayIdx = (d = new Date()) => (d.getDay() + 6) % 7
-export const daysOf = (section, comp) => (section?.days?.[comp] || []).slice().sort((a, b) => a - b)
+const sorted = (arr) => [...new Set(arr)].sort((a, b) => a - b)
+// Días de un ejercicio: los de su rutina (A o B) o, si no tiene, los del componente. Vacío = todos los días.
+export const itemDays = (section, it) => {
+  const r = it.rut && section?.routines?.[it.rut]
+  return sorted(r?.length ? r : section?.days?.[it.type] || [])
+}
+// Días de un componente: la suma de los días de sus ejercicios. Vacío = todos los días.
+export const daysOf = (section, comp) => {
+  const its = (section?.items || []).filter((i) => i.type === comp)
+  if (!its.length) return sorted(section?.days?.[comp] || [])
+  const ds = its.map((i) => itemDays(section, i))
+  return ds.some((d) => !d.length) ? [] : sorted(ds.flat())
+}
+export const compFreq = (section, comp) => daysOf(section, comp).length || num(section?.freq?.[comp]) || 0
 export const daysText = (arr) => arr.map((i) => DAY_SHORT[i]).join(' · ')
+export const routineText = (section, it) => {
+  const d = it.rut && section?.routines?.[it.rut]
+  return d?.length ? `Rutina ${it.rut} · ${daysText(sorted(d))}` : ''
+}
 export function freqText(section, comp) {
   const d = daysOf(section, comp)
-  return d.length ? daysText(d) : `${num(section?.freq?.[comp]) || 0} veces por semana`
+  return d.length ? daysText(d) : `${compFreq(section, comp)} veces por semana`
 }
 
 // ---------- Semana ----------
@@ -265,7 +282,7 @@ export function plannedPerWeek(plan) {
     const s = plan?.sections?.[k]
     if (!s?.on || !s.items?.length) continue
     const comps = new Set(s.items.map((i) => i.type))
-    n += Math.max(0, ...[...comps].map((c) => num(s.freq?.[c]) || 0))
+    n += Math.max(0, ...[...comps].map((c) => compFreq(s, c)))
   }
   return n
 }
@@ -322,7 +339,7 @@ export function patientAlerts(patient, logs, exName = (id) => id) {
   const casa = plan.sections?.casa
   if (casa?.on && casa.items?.length) {
     const comps = new Set(casa.items.map((i) => i.type))
-    const f = Math.max(0, ...[...comps].map((c) => num(casa.freq?.[c]) || 0))
+    const f = Math.max(0, ...[...comps].map((c) => compFreq(casa, c)))
     if (f > 0) {
       const last = (logs || []).filter((l) => l.kind === 'sesion' && l.section === 'casa').map((l) => l.date).sort().pop()
       const from = last || (patient.link_since || patient.created_at || '').slice(0, 10)

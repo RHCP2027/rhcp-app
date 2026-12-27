@@ -30,7 +30,7 @@ function videoEmbed(url) {
   return <video src={url} controls playsInline style="width:100%;border-radius:10px" />
 }
 
-export function ExerciseRow({ item, exById, vmax, open = false, print = false }) {
+export function ExerciseRow({ item, exById, vmax, open = false, print = false, days = '' }) {
   const [z, setZ] = useState(false)
   const { name, img, how, care, video } = exInfo(item, exById)
   const dose = itemDose(item, vmax)
@@ -45,6 +45,7 @@ export function ExerciseRow({ item, exById, vmax, open = false, print = false })
       <div>
         <div class="ex-name">{name}</div>
         <div class="ex-dose">{dose}</div>
+        {days && <div class="small muted">{days}</div>}
         {extra.map((t) => <div class="small bold">{t}</div>)}
         {print ? (
           <div class="small">{how} <span class="care-line">{care}</span> {pause}</div>

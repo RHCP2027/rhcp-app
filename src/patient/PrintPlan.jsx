@@ -1,6 +1,6 @@
 import { useEffect } from 'preact/hooks'
 import { PATIENT_COMPONENTS } from '../lib/defaults.js'
-import { fmtBorg, todayISO, fmtDate, freqText } from '../lib/engine.js'
+import { fmtBorg, todayISO, fmtDate, freqText, routineText } from '../lib/engine.js'
 import { ExerciseRow, AerobicBlock } from './parts.jsx'
 import { Btn, nav } from '../ui/ui.jsx'
 import { lines, capSentences } from '../lib/text.js'
@@ -30,7 +30,7 @@ export function PrintPlan({ name, plan, exById, vmax, care, signs, alarm, contac
           <h2>{PATIENT_COMPONENTS[k]} · {freqText(s, k)}</h2>
           {k === 'aerobico'
             ? g[k].map((it) => <AerobicBlock item={it} range={it.borg || s.borg} vmax={vmax} print />)
-            : g[k].map((it) => <ExerciseRow item={it} exById={exById} vmax={vmax} print />)}
+            : g[k].map((it) => <ExerciseRow item={it} exById={exById} vmax={vmax} days={routineText(s, it)} print />)}
         </div>
       ))}
       <div class="pdf-sec">

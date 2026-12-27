@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { imgUrl } from '../lib/api.js'
-import { DAYS, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT, bikeLoadMissing, BIKE_LOAD_NOTICE } from '../lib/engine.js'
+import { DAYS, DAY_NAMES, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
+import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT, bikeLoadMissing, BIKE_LOAD_NOTICE, daysOf, compFreq } from '../lib/engine.js'
 import { Btn, Card, Field, Input, Num, Area, Select, Check, Tabs, Sheet, BorgSelect, Empty, toast } from '../ui/ui.jsx'
 
 const clone = (x) => JSON.parse(JSON.stringify(x))
@@ -60,6 +60,22 @@ export function PlanEditor({ p, lib, settings, save }) {
         <p class="small muted" style="margin:6px 0 0">{sk === 'casa' ? 'Registra el paciente. La app le ofrece avanzar y te avisa.' : 'Registrás vos en la sesión. La app te muestra el criterio como apoyo.'} Mismo rango para disnea y MMII.</p>
       </Card>
 
+      <Card>
+        <h3 style="margin:0">Rutinas A y B</h3>
+        <p class="small muted" style="margin:4px 0 0">Opcional. Elegí los días y marcá A o B en cada ejercicio. Sin letra, usa los días de su grupo.</p>
+        {['A', 'B'].map((r) => {
+          const cur = sec.routines?.[r] || []
+          const used = sec.items.some((i) => i.rut === r)
+          return (
+            <div class="days mt" role="group" aria-label={`Días de la rutina ${r}`}>
+              <b style="min-width:66px">Rutina {r}</b>
+              <DayButtons value={cur} onChange={(d) => upd((y) => { const s = y.sections[sk]; s.routines ||= {}; s.routines[r] = d })} />
+              {used && !cur.length && <span class="small" style="color:var(--amb)">Falta elegir los días.</span>}
+            </div>
+          )
+        })}
+      </Card>
+
       {Object.entries(COMPONENTS).map(([comp, label]) => {
         const items = sec.items.filter((i) => i.type === comp)
         return (
@@ -68,24 +84,20 @@ export function PlanEditor({ p, lib, settings, save }) {
               <h3 style="margin:0">{label}</h3>
               <div class="row">
                 <span class="small muted">Veces por semana</span>
-                <Num value={sec.freq?.[comp]} disabled={!!sec.days?.[comp]?.length} title={sec.days?.[comp]?.length ? 'Se calcula con los días marcados' : ''} onInput={(v) => upd((y) => { y.sections[sk].freq[comp] = v })} style="max-width:70px" />
+                <Num value={daysOf(sec, comp).length ? compFreq(sec, comp) : sec.freq?.[comp]} disabled={!!daysOf(sec, comp).length} title={daysOf(sec, comp).length ? 'Se calcula con los días marcados' : ''} onInput={(v) => upd((y) => { y.sections[sk].freq[comp] = v })} style="max-width:70px" />
                 <Btn small kind="ghost" onClick={() => addFor(comp)}>+ Agregar</Btn>
               </div>
             </div>
             <div class="days mt" role="group" aria-label="Días de la semana">
-              {DAYS.map((d, i) => {
-                const on = (sec.days?.[comp] || []).includes(i)
-                return <button type="button" class={`day ${on ? 'on' : ''}`} aria-pressed={on} onClick={() => upd((y) => {
-                  const s = y.sections[sk]; s.days ||= {}
-                  const cur = s.days[comp] || []
-                  s.days[comp] = on ? cur.filter((x) => x !== i) : [...cur, i].sort((a, b) => a - b)
-                  if (s.days[comp].length) s.freq[comp] = s.days[comp].length
-                })}>{d}</button>
-              })}
-              <span class="small muted">{sec.days?.[comp]?.length ? 'El paciente lo ve en Hoy esos días.' : 'Opcional. Sin días, se ve todos los días.'}</span>
+              <DayButtons value={sec.days?.[comp] || []} onChange={(d) => upd((y) => {
+                const s = y.sections[sk]; s.days ||= {}; s.days[comp] = d
+                if (d.length) s.freq[comp] = d.length
+              })} />
+              <span class="small muted">{sec.days?.[comp]?.length ? 'El paciente lo ve en Hoy esos días.' : daysOf(sec, comp).length ? 'Usa los días de las rutinas A y B.' : 'Opcional. Sin días, se ve todos los días.'}</span>
             </div>
             <div class="mt">
               {items.map((it) => <ItemCard it={it} exById={exById} vmax={vmax}
+                onRut={(r) => upd((y) => { const x = y.sections[sk].items.find((i) => i.id === it.id); x.rut = x.rut === r ? null : r })}
                 onEdit={() => setEdit({ item: clone(it) })}
                 onStep={(d) => upd((y) => { const x = y.sections[sk].items.find((i) => i.id === it.id); x.step = Math.max(0, Math.min(x.ladder.length - 1, x.step + d)) })}
                 onDel={() => { if (confirm('¿Quitar del plan?')) upd((y) => { y.sections[sk].items = y.sections[sk].items.filter((i) => i.id !== it.id) }) }} />)}
@@ -128,7 +140,14 @@ export function PlanEditor({ p, lib, settings, save }) {
   )
 }
 
-function ItemCard({ it, exById, vmax, onEdit, onStep, onDel }) {
+function DayButtons({ value, onChange }) {
+  return DAYS.map((d, i) => {
+    const on = value.includes(i)
+    return <button type="button" class={`day ${on ? 'on' : ''}`} aria-label={DAY_NAMES[i]} aria-pressed={on} onClick={() => onChange(on ? value.filter((x) => x !== i) : [...value, i].sort((a, b) => a - b))}>{d}</button>
+  })
+}
+
+function ItemCard({ it, exById, vmax, onRut, onEdit, onStep, onDel }) {
   const ex = it.exId ? exById[it.exId] : null
   const name = it.type === 'aerobico' ? `${MODALITIES[it.modality]} · ${it.method}` : ex?.name || it.name || 'Ejercicio'
   const img = ex?.images?.[it.img || 0]
@@ -142,6 +161,7 @@ function ItemCard({ it, exById, vmax, onEdit, onStep, onDel }) {
         {it.type === 'equilibrio' && <div class="small muted">{BALANCE_LEVELS[it.level || 0]}{it.near ? ' · cerca de un apoyo' : ''}</div>}
       </div>
       <div class="row" style="gap:4px;justify-content:flex-end">
+        {it.type !== 'aerobico' && ['A', 'B'].map((r) => <button type="button" class={`day day-sm ${it.rut === r ? 'on' : ''}`} aria-pressed={it.rut === r} title={`Rutina ${r}`} onClick={() => onRut(r)}>{r}</button>)}
         {it.ladder && <><Btn small kind="line" title="Escalón anterior" onClick={() => onStep(-1)}>◀</Btn><Btn small kind="line" title="Escalón siguiente" onClick={() => onStep(1)}>▶</Btn></>}
         <Btn small kind="ghost" onClick={onEdit}>Editar</Btn>
         <button type="button" class="icon-btn" title="Quitar" onClick={onDel}>✕</button>
