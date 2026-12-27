@@ -18,6 +18,8 @@ export const COMPONENTS = {
   flexibilidad: 'Flexibilidad',
   respiratorio: 'Respiratorios',
 }
+// Momento de la sesión. Opcional: sin bloque, el ejercicio se agrupa por tipo.
+export const BLOCKS = { 1: 'Activación', 2: 'Principal', 3: 'Final' }
 export const PATIENT_COMPONENTS = {
   aerobico: 'Caminar o pedalear',
   fuerza: 'Fuerza',

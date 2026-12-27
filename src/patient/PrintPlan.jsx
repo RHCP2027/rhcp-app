@@ -1,19 +1,15 @@
 import { useEffect } from 'preact/hooks'
-import { PATIENT_COMPONENTS } from '../lib/defaults.js'
-import { fmtBorg, todayISO, fmtDate, freqText, routineText } from '../lib/engine.js'
+import { fmtBorg, todayISO, fmtDate, routineText, planGroups, groupFreqText } from '../lib/engine.js'
 import { ExerciseRow, AerobicBlock } from './parts.jsx'
 import { Btn, nav } from '../ui/ui.jsx'
 import { lines, capSentences } from '../lib/text.js'
 import { APP_NAME } from '../config.js'
 
-const ORDER = ['aerobico', 'fuerza', 'funcional', 'equilibrio', 'flexibilidad', 'respiratorio']
-
 export function PrintPlan({ name, plan, exById, vmax, care, signs, alarm, contacts, back }) {
   useEffect(() => { document.title = `Plan de ${name}` }, [])
   const sk = plan.sections?.casa?.on && plan.sections.casa.items?.length ? 'casa' : 'presencial'
   const s = plan.sections?.[sk] || { items: [] }
-  const g = {}
-  for (const it of s.items || []) (g[it.type] ||= []).push(it)
+  const items = [...(s.items || [])].sort((a, b) => (a.rut || 'Z').localeCompare(b.rut || 'Z'))
   return (
     <div class="pdf">
       <div class="row no-print mb">
@@ -25,12 +21,12 @@ export function PrintPlan({ name, plan, exById, vmax, care, signs, alarm, contac
       <p class="muted">Actualizado el {fmtDate(todayISO())} · Plan {sk === 'casa' ? 'en casa' : 'presencial'} · Borg objetivo {fmtBorg(s.borg || [3, 4])}</p>
       {plan.message && <p><b>Mensaje del equipo:</b> {capSentences(plan.message)}</p>}
       {contacts?.length > 0 && <p><b>Contactos:</b> {contacts.map((c) => `${c.name} ${c.phone}`).join(' · ')}</p>}
-      {ORDER.filter((k) => g[k]?.length).map((k) => (
+      {planGroups(items).map(({ key: k, label, items: its }) => (
         <div class="pdf-sec">
-          <h2>{PATIENT_COMPONENTS[k]} · {freqText(s, k)}</h2>
+          <h2>{label} · {groupFreqText(s, its)}</h2>
           {k === 'aerobico'
-            ? g[k].map((it) => <AerobicBlock item={it} range={it.borg || s.borg} vmax={vmax} print />)
-            : g[k].map((it) => <ExerciseRow item={it} exById={exById} vmax={vmax} days={routineText(s, it)} print />)}
+            ? its.map((it) => <AerobicBlock item={it} range={it.borg || s.borg} vmax={vmax} print />)
+            : its.map((it) => <ExerciseRow item={it} exById={exById} vmax={vmax} days={routineText(s, it)} print />)}
         </div>
       ))}
       <div class="pdf-sec">

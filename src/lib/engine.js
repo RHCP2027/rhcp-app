@@ -1,5 +1,5 @@
 // Reglas: dosis, clasificación de Borg, progresión y avisos.
-import { SYMPTOMS, BALANCE_LEVELS, DAY_SHORT } from './defaults.js'
+import { SYMPTOMS, BALANCE_LEVELS, DAY_SHORT, BLOCKS, PATIENT_COMPONENTS } from './defaults.js'
 
 // ---------- Formato ----------
 export const num = (x) => (x === '' || x === null || x === undefined || isNaN(Number(x)) ? null : Number(x))
@@ -253,15 +253,30 @@ export const routineText = (section, it) => {
   const d = it.rut && section?.routines?.[it.rut]
   return d?.length ? `Rutina ${it.rut} · ${daysText(sorted(d))}` : ''
 }
-export function freqText(section, comp) {
-  const d = daysOf(section, comp)
-  return d.length ? daysText(d) : `${compFreq(section, comp)} veces por semana`
+
+// ---------- Grupos que ve el paciente ----------
+// Aeróbico, después los bloques 1-2-3 y al final los ejercicios sin bloque, por tipo.
+const GROUP_ORDER = ['aerobico', 'b1', 'b2', 'b3', 'fuerza', 'funcional', 'equilibrio', 'flexibilidad', 'respiratorio']
+export function planGroups(items) {
+  const g = {}
+  for (const it of items || []) (g[it.type !== 'aerobico' && BLOCKS[it.blk] ? `b${it.blk}` : it.type] ||= []).push(it)
+  return GROUP_ORDER.filter((k) => g[k]?.length).map((k) => ({ key: k, label: BLOCKS[k.slice(1)] || PATIENT_COMPONENTS[k], items: g[k] }))
+}
+export function groupDays(section, items) {
+  const ds = items.map((i) => itemDays(section, i))
+  return ds.some((d) => !d.length) ? [] : sorted(ds.flat())
+}
+export const groupFreq = (section, items) => groupDays(section, items).length || Math.max(0, ...items.map((i) => num(section?.freq?.[i.type]) || 0))
+export function groupFreqText(section, items) {
+  const d = groupDays(section, items)
+  return d.length ? daysText(d) : `${groupFreq(section, items)} veces por semana`
 }
 
 // ---------- Semana ----------
-export function weekCount(logs, sectionKey, component, items) {
+// Días de esta semana con registro de alguno de estos ejercicios.
+export function weekCount(logs, sectionKey, items) {
   const ws = weekStart()
-  const ids = new Set(items.filter((i) => i.type === component).map((i) => i.id))
+  const ids = new Set(items.map((i) => i.id))
   const days = new Set()
   for (const l of logs || []) {
     if (l.kind !== 'sesion' || l.section !== sectionKey || l.date < ws) continue

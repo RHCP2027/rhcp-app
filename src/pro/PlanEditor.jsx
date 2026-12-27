@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { imgUrl } from '../lib/api.js'
-import { DAYS, DAY_NAMES, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
+import { DAYS, DAY_NAMES, BLOCKS, COMPONENTS, SECTIONS, MODALITIES, METHODS, CATEGORIES, BALANCE_LEVELS, baseAerobicLadder, baseStrengthLadder, uid, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
 import { itemDose, itemStepLabel, aerobicStepText, strengthDose, oneRM, num, fmtT, bikeLoadMissing, BIKE_LOAD_NOTICE, daysOf, compFreq } from '../lib/engine.js'
 import { Btn, Card, Field, Input, Num, Area, Select, Check, Tabs, Sheet, BorgSelect, Empty, toast } from '../ui/ui.jsx'
 
@@ -61,8 +61,9 @@ export function PlanEditor({ p, lib, settings, save }) {
       </Card>
 
       <Card>
-        <h3 style="margin:0">Rutinas A y B</h3>
+        <h3 style="margin:0">Rutinas y bloques</h3>
         <p class="small muted" style="margin:4px 0 0">Opcional. Elegí los días y marcá A o B en cada ejercicio. Sin letra, usa los días de su grupo.</p>
+        <p class="small muted" style="margin:4px 0 0">Bloques: 1 Activación, 2 Principal, 3 Final. El paciente los ve en ese orden.</p>
         {['A', 'B'].map((r) => {
           const cur = sec.routines?.[r] || []
           const used = sec.items.some((i) => i.rut === r)
@@ -97,6 +98,7 @@ export function PlanEditor({ p, lib, settings, save }) {
             </div>
             <div class="mt">
               {items.map((it) => <ItemCard it={it} exById={exById} vmax={vmax}
+                onBlk={(b) => upd((y) => { const x = y.sections[sk].items.find((i) => i.id === it.id); x.blk = x.blk === b ? null : b })}
                 onRut={(r) => upd((y) => { const x = y.sections[sk].items.find((i) => i.id === it.id); x.rut = x.rut === r ? null : r })}
                 onEdit={() => setEdit({ item: clone(it) })}
                 onStep={(d) => upd((y) => { const x = y.sections[sk].items.find((i) => i.id === it.id); x.step = Math.max(0, Math.min(x.ladder.length - 1, x.step + d)) })}
@@ -147,7 +149,7 @@ function DayButtons({ value, onChange }) {
   })
 }
 
-function ItemCard({ it, exById, vmax, onRut, onEdit, onStep, onDel }) {
+function ItemCard({ it, exById, vmax, onBlk, onRut, onEdit, onStep, onDel }) {
   const ex = it.exId ? exById[it.exId] : null
   const name = it.type === 'aerobico' ? `${MODALITIES[it.modality]} · ${it.method}` : ex?.name || it.name || 'Ejercicio'
   const img = ex?.images?.[it.img || 0]
@@ -162,6 +164,7 @@ function ItemCard({ it, exById, vmax, onRut, onEdit, onStep, onDel }) {
       </div>
       <div class="row" style="gap:4px;justify-content:flex-end">
         {it.type !== 'aerobico' && ['A', 'B'].map((r) => <button type="button" class={`day day-sm ${it.rut === r ? 'on' : ''}`} aria-pressed={it.rut === r} title={`Rutina ${r}`} onClick={() => onRut(r)}>{r}</button>)}
+        {it.type !== 'aerobico' && [1, 2, 3].map((b) => <button type="button" class={`day day-sm day-blk ${it.blk === b ? 'on' : ''}`} aria-pressed={it.blk === b} title={`Bloque ${b}: ${BLOCKS[b]}`} onClick={() => onBlk(b)}>{b}</button>)}
         {it.ladder && <><Btn small kind="line" title="Escalón anterior" onClick={() => onStep(-1)}>◀</Btn><Btn small kind="line" title="Escalón siguiente" onClick={() => onStep(1)}>▶</Btn></>}
         <Btn small kind="ghost" onClick={onEdit}>Editar</Btn>
         <button type="button" class="icon-btn" title="Quitar" onClick={onDel}>✕</button>
