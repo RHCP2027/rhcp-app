@@ -17,9 +17,6 @@ const NavIcon = {
 
 export function PatientApp({ token, sub }) {
   const [v, setV] = useState(undefined)
-  const [tab, setTab] = useState('hoy')
-  const [reg, setReg] = useState(false)
-  const [alarm, setAlarm] = useState(false)
 
   const load = async () => {
     try { setV(await api.patientView(token)) } catch (e) { setV({ error: e.message }) }
@@ -36,6 +33,17 @@ export function PatientApp({ token, sub }) {
       </div>
     )
   }
+
+  return <PatientScreens v={v} token={token} sub={sub} load={load} />
+}
+
+// preview: el profesional mira el plan como el paciente. No guarda registros ni avances.
+export function PatientScreens({ v, token, sub, load, preview = null }) {
+  const [tab, setTab] = useState('hoy')
+  const [reg, setReg] = useState(false)
+  const [alarm, setAlarm] = useState(false)
+  const day = preview ? preview.day : todayIdx()
+  const pdfTo = preview ? preview.pdf : `#/p/${token}/pdf`
 
   const exById = Object.fromEntries((v.exercises || []).map((e) => [e.id, e]))
   const settings = v.settings || {}
@@ -54,8 +62,8 @@ export function PatientApp({ token, sub }) {
         <p>{tab === 'hoy' ? 'Esto es lo que te toca.' : tab === 'plan' ? 'Tu plan de la semana.' : 'Cuidados y qué hacer si te sentís mal.'}</p>
       </div>
       <div class="p-body">
-        {tab === 'hoy' && <Hoy v={v} plan={plan} exById={exById} token={token} onReg={() => setReg(true)} reload={load} />}
-        {tab === 'plan' && <MiPlan v={v} plan={plan} exById={exById} token={token} />}
+        {tab === 'hoy' && <Hoy v={v} plan={plan} exById={exById} token={token} ti={day} preview={!!preview} onReg={() => setReg(true)} reload={load} />}
+        {tab === 'plan' && <MiPlan v={v} plan={plan} exById={exById} pdfTo={pdfTo} />}
         {tab === 'cuidados' && <Cuidados care={care} signs={signs} alarm={alarmText} contacts={contacts} />}
       </div>
       <nav class="p-nav">
@@ -63,10 +71,10 @@ export function PatientApp({ token, sub }) {
           <button type="button" class={tab === k ? 'on' : ''} onClick={() => { setTab(k); scrollTo(0, 0) }}>{NavIcon[k]}{l}</button>
         ))}
       </nav>
-      {reg && <Registro v={v} plan={plan} exById={exById} token={token} onClose={() => setReg(false)}
+      {reg && <Registro v={v} plan={plan} exById={exById} token={token} ti={day} preview={!!preview} onClose={() => setReg(false)}
         onSaved={async (hasAlarm) => { setReg(false); await load(); if (hasAlarm) setAlarm(true); else toast('¡Registrado! Gracias.') }} />}
       {alarm && <Alarma text={alarmText} contacts={contacts} onClose={() => setAlarm(false)} />}
-      <Toaster />
+      {!preview && <Toaster />}
     </div>
   )
 }
@@ -85,7 +93,9 @@ function Dots({ done, total }) {
 const byRoutine = (items) => [...items].sort((a, b) => (a.rut || 'Z').localeCompare(b.rut || 'Z'))
 const nextParts = (items) => [...new Set(items.map((it) => (it.blk && it.type !== 'aerobico' ? 'rutina de ejercicios' : PATIENT_COMPONENTS[it.type].toLowerCase())))]
 
-function Hoy({ v, plan, exById, token, onReg, reload }) {
+const PREVIEW_MSG = 'Vista previa: no se guarda nada.'
+
+function Hoy({ v, plan, exById, token, onReg, reload, ti, preview }) {
   const casa = plan.sections?.casa
   const pres = plan.sections?.presencial
   const hasCasa = casa?.on && casa.items?.length
@@ -93,7 +103,6 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   const offers = evals.filter(([, e]) => e.offer)
   const subi = evals.filter(([, e]) => e.subiRitmo)
   const [busy, setBusy] = useState(false)
-  const ti = todayIdx()
   const all = hasCasa ? planGroups(casa.items) : []
   const anyDays = all.some((g) => groupDays(casa, g.items).length)
   const isToday = (it) => { const d = itemDays(casa, it); return !d.length || d.includes(ti) }
@@ -113,6 +122,7 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   }
 
   const respond = async (it, choice) => {
+    if (preview) { toast(PREVIEW_MSG); return }
     setBusy(true)
     try {
       if (choice === 'avanzar') await api.patientAdvance(token, it.id, it.step)
@@ -177,11 +187,11 @@ function Hoy({ v, plan, exById, token, onReg, reload }) {
   )
 }
 
-function MiPlan({ v, plan, exById, token }) {
+function MiPlan({ v, plan, exById, pdfTo }) {
   const casa = plan.sections?.casa
   return (
     <div class="stack">
-      <div class="row mt" style="justify-content:flex-end"><Btn kind="ghost" onClick={() => nav(`#/p/${token}/pdf`)}>Descargar PDF</Btn></div>
+      <div class="row mt" style="justify-content:flex-end"><Btn kind="ghost" onClick={() => nav(pdfTo)}>Descargar PDF</Btn></div>
       {casa?.on && casa.items?.length ? planGroups(byRoutine(casa.items)).map(({ key: k, label, items }) => (
         <Card>
           <div class="comp-title"><h2>{label}</h2><span class="badge">{groupFreqText(casa, items)}</span></div>
@@ -242,10 +252,9 @@ function question(item) {
   return 'al terminar el último bloque rápido'
 }
 
-function Registro({ v, plan, exById, token, onClose, onSaved }) {
+function Registro({ v, plan, exById, token, onClose, onSaved, ti, preview }) {
   const casa = plan.sections.casa
   // Los ejercicios de la otra rutina quedan aparte, para no registrarlos por error.
-  const ti = todayIdx()
   const [other, setOther] = useState(false)
   const offToday = (it) => { const d = itemDays(casa, it); return !!it.rut && d.length > 0 && !d.includes(ti) }
   const hasOther = casa.items.some(offToday)
@@ -258,6 +267,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved }) {
   const set = (id, k, val) => setItems((s) => ({ ...s, [id]: { ...(s[id] || {}), [k]: val } }))
 
   const save = async () => {
+    if (preview) { toast(PREVIEW_MSG); onClose(); return }
     const out = {}
     for (const { key, items: its } of gs) {
       if (!did[key]) continue
