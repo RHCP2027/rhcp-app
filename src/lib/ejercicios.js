@@ -205,7 +205,7 @@ export const EJERCICIOS = [
   { id: 'flexiones_rodillas', name: 'Flexiones con rodillas apoyadas', cat: 'funcional', modo: 'reps', images: ['flexiones_con_rodillas.jpg'],
     how: 'Apoyá las manos al ancho de los hombros y las rodillas en el piso. Doblá los codos y bajá el pecho. Empujá hasta estirar los brazos.',
     care: 'Mantené la espalda y la cadera alineadas.' },
-  { id: 'estocada_lateral', name: 'Estocada lateral', cat: 'fuerza', modo: 'kg', images: ['estocada_lateral.jpg'],
-    how: 'De pie, con un peso entre las manos. Da un paso amplio hacia el costado, doblá esa rodilla y llevá la cadera hacia atrás. Empujá para volver y, al terminar, cambiá de lado.',
+  { id: 'estocada_lateral', name: 'Estocada lateral', cat: 'fuerza', modo: 'kg', images: ['estocada_lateral.jpg', 'estocada_lateral_varon_joven.jpg'], video: 'estocada_lateral_varon_joven.mp4',
+    how: 'Activá la zona media.\nLlevá la cadera atrás.\nRodilla en línea con el pie.\nLa otra pierna, estirada.\nSubí empujando el piso.',
     care: 'Mantené los dos pies apoyados y la espalda recta.' },
 ]
