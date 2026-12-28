@@ -2,17 +2,18 @@ import { useEffect, useState } from 'preact/hooks'
 import QRCode from 'qrcode'
 import { api } from '../lib/api.js'
 import { SECTIONS, SYMPTOMS, newToken, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { patientAlerts, evaluateItem, itemStepLabel, classify, fmtDate, num, todayISO, bikeLoadMissing, BIKE_LOAD_NOTICE } from '../lib/engine.js'
+import { patientAlerts, evaluateItem, itemStepLabel, classify, fmtDate, num, todayISO, todayIdx, bikeLoadMissing, BIKE_LOAD_NOTICE } from '../lib/engine.js'
 import { Btn, Card, Loading, Tabs, Empty, nav, toast } from '../ui/ui.jsx'
 import { exNamer } from './Patients.jsx'
 import { Ficha } from './Ficha.jsx'
 import { PlanEditor } from './PlanEditor.jsx'
 import { Presencial } from './Presencial.jsx'
+import { PatientScreens } from '../patient/PatientApp.jsx'
 import { PrintPlan } from '../patient/PrintPlan.jsx'
 
 export const linkFor = (token) => `${location.origin}${location.pathname}#/p/${token}`
 
-export function PatientPage({ id, tab, me, lib, settings }) {
+export function PatientPage({ id, tab, me, lib, settings, reloadLib }) {
   const [p, setP] = useState(null)
   const [logs, setLogs] = useState([])
   const load = async () => {
@@ -26,6 +27,8 @@ export function PatientPage({ id, tab, me, lib, settings }) {
   }
   const exById = Object.fromEntries(lib.map((e) => [e.id, e]))
   const setTab = (t) => nav(`#/paciente/${id}/${t}`)
+
+  if (tab === 'ver') return <Preview p={p} logs={logs} lib={lib} settings={settings} reloadLib={reloadLib} />
 
   if (tab === 'pdf') {
     return <PrintPlan name={p.first_name} plan={p.plan} exById={exById} vmax={p.ficha?.vmax}
@@ -59,6 +62,7 @@ export function PatientPage({ id, tab, me, lib, settings }) {
         </div>
         <div class="row">
           {phone && <a class="btn btn-wa btn-sm" href={`https://wa.me/${phone}`} target="_blank" rel="noopener">WhatsApp</a>}
+          <Btn small onClick={() => nav(`#/paciente/${id}/ver`)}>Ver como paciente</Btn>
           <Btn kind="line" small onClick={() => nav(`#/paciente/${id}/pdf`)}>PDF</Btn>
           {!p.archived && <Btn kind="line" small onClick={archive}>Archivar</Btn>}
           {me.is_admin && <Btn kind="danger" small onClick={remove}>Eliminar</Btn>}
@@ -77,6 +81,26 @@ export function PatientPage({ id, tab, me, lib, settings }) {
         {tab === 'ficha' && <Ficha p={p} lib={lib} save={save} />}
         {tab === 'presencial' && <Presencial p={p} logs={logs} lib={lib} onSaved={async () => { await load(); setTab('resumen') }} save={save} />}
       </div>
+    </div>
+  )
+}
+
+const DAYS = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom']
+
+function Preview({ p, logs, lib, settings, reloadLib }) {
+  const [day, setDay] = useState(todayIdx())
+  useEffect(() => { reloadLib() }, [])
+  const v = { id: p.id, first_name: p.first_name, plan: p.plan, vmax: p.ficha?.vmax, logs, exercises: lib, settings }
+  return (
+    <div class="wrap">
+      <div class="row-sb mb">
+        <div><b>Vista del paciente</b><div class="small muted">Es una vista previa. No guarda nada.</div></div>
+        <Btn kind="line" small onClick={() => nav(`#/paciente/${p.id}`)}>Volver</Btn>
+      </div>
+      <div class="chips mb">
+        {DAYS.map((d, i) => <button type="button" class={`chip ${day === i ? 'on' : ''}`} onClick={() => setDay(i)}>{d}{i === todayIdx() ? ' (hoy)' : ''}</button>)}
+      </div>
+      <div class="phone"><PatientScreens key={day} v={v} load={() => {}} preview={{ day, pdf: `#/paciente/${p.id}/pdf` }} /></div>
     </div>
   )
 }
@@ -119,7 +143,7 @@ function LinkCard({ p, save }) {
           <div class="row">
             <Btn small kind="ghost" onClick={async () => { await navigator.clipboard?.writeText(url); toast('Link copiado') }}>Copiar</Btn>
             <a class="btn btn-wa btn-sm" target="_blank" rel="noopener" href={`https://wa.me/${phone}?text=${encodeURIComponent(text)}`}>Enviar por WhatsApp</a>
-            <a class="btn btn-line btn-sm" href={url} target="_blank" rel="noopener">Ver como paciente</a>
+            <a class="btn btn-line btn-sm" href={url} target="_blank" rel="noopener">Abrir el link</a>
           </div>
           <div class="row">
             {p.link_active

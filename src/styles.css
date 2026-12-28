@@ -156,6 +156,10 @@ textarea.input { resize: vertical; }
 .switch.on { background: var(--pri); } .switch.on::after { left: 25px; }
 
 /* ---------- Profesional ---------- */
+.phone { max-width: 430px; margin: 0 auto; border: 1px solid var(--line); border-radius: 22px; overflow: clip; background: var(--bg, #f5f7f9); }
+.phone .p-app { min-height: 560px; padding-bottom: 0; display: flex; flex-direction: column; }
+.phone .p-body { flex: 1; }
+.phone .p-nav { position: sticky; }
 .topbar { background: #fff; border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 30; }
 .topbar-in { max-width: 1080px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .brand { font-weight: 800; color: var(--pri); margin-right: auto; cursor: pointer; }
