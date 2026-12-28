@@ -1,5 +1,6 @@
 import { useState } from 'preact/hooks'
 import { api, imgUrl } from '../lib/api.js'
+import { HowBody } from '../patient/parts.jsx'
 import { CATEGORIES, uid } from '../lib/defaults.js'
 import { Btn, Field, Input, Area, Select, Check, Sheet, Empty, toast } from '../ui/ui.jsx'
 
@@ -59,8 +60,8 @@ function ExEditor({ ex: init, onClose, onSaved }) {
           <Field label="Categoría"><Select value={e.cat} onChange={(v) => set({ cat: v })} options={CATEGORIES} /></Field>
           <Field label="Dosis sugerida"><Select value={e.modo || 'reps'} onChange={(v) => set({ modo: v })} options={{ kg: 'Carga (kg)', reps: 'Repeticiones', seg: 'Tiempo' }} /></Field>
         </div>
-        <Field label="Cómo se hace" hint="2 o 3 oraciones cortas."><Area value={e.how} onInput={(v) => set({ how: v })} rows={3} /></Field>
-        <Field label="Cuidado" hint="1 oración."><Input value={e.care} onInput={(v) => set({ care: v })} /></Field>
+        <Field label="Cómo se hace" hint="Un paso por renglón."><Area value={e.how} onInput={(v) => set({ how: v })} rows={7} /></Field>
+        <Field label="Cuidado" hint="1 oración, si hace falta."><Input value={e.care} onInput={(v) => set({ care: v })} /></Field>
         <Field label="Imágenes">
           <div class="row">
             {(e.images || []).map((im, i) => (
@@ -73,6 +74,12 @@ function ExEditor({ ex: init, onClose, onSaved }) {
           </div>
         </Field>
         <Field label="Video (opcional)" hint="Link de YouTube o de un archivo de video. Se muestra dentro de “Cómo se hace”."><Input value={e.video} onInput={(v) => set({ video: v })} placeholder="https://" /></Field>
+        {(e.how || e.video) && (
+          <div class="field">
+            <span class="field-label">Así lo ve el paciente</span>
+            <div class="card" style="max-width:390px"><div class="ex-name">{e.name}</div><HowBody how={e.how} care={e.care} video={e.video} /></div>
+          </div>
+        )}
         <Check checked={e.active !== false} onChange={(v) => set({ active: v })} label="Visible para elegir en los planes" />
       </div>
     </Sheet>
