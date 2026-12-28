@@ -13,8 +13,13 @@ export function imgUrl(x) {
   return `${import.meta.env.BASE_URL}ejercicios/${x}`
 }
 
+// Un nombre suelto es un archivo de public/videos; un link completo queda igual.
+export function videoUrl(x) {
+  return /^(https?:|data:|blob:)/.test(x) ? x : `${import.meta.env.BASE_URL}videos/${x}`
+}
+
 export function libFromSeed() {
-  return EJERCICIOS.map((e, i) => ({ id: e.id, name: e.name, cat: e.cat, modo: e.modo, how: e.how, care: e.care, images: e.images, video: '', sort: i, active: true }))
+  return EJERCICIOS.map((e, i) => ({ id: e.id, name: e.name, cat: e.cat, modo: e.modo, how: e.how, care: e.care, images: e.images, video: e.video || '', sort: i, active: true }))
 }
 
 // ------------------------------------------------------------------ Demo
