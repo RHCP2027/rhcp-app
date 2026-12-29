@@ -194,7 +194,7 @@ function Resumen({ p, logs, lib, me, save, reload }) {
             <ul style="margin:6px 0">
               {plan.sections[k].items.filter((i) => i.ladder).map((it) => {
                 const ev = evaluateItem(it, k, plan.sections[k], logs)
-                return <li>{it.type === 'aerobico' ? `Aeróbico ${it.modality}` : name(it.exId)}: escalón {it.step + 1} de {it.ladder.length} · {itemStepLabel(it)} {ev.offer && <span class="badge badge-blue">Cumple criterio</span>}</li>
+                return <li>{it.type === 'aerobico' ? `Aeróbico ${it.modality}` : name(it.exId)}: escalón {it.step + 1} de {it.ladder.length} · {itemStepLabel(it)} {(ev.offer || ev.ready) && <span class="badge badge-blue">Cumple criterio</span>}</li>
               })}
             </ul>
           </div>

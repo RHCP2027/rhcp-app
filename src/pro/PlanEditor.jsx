@@ -354,6 +354,7 @@ function AerobicForm({ it, set, vmax, ti, sk }) {
       <div class="grid2">
         {m === 'bici' && <Field label="Nivel en entrada en calor y vuelta a la calma"><Num value={it.warmLvl} placeholder="Suave" onInput={(v) => set({ warmLvl: v })} /></Field>}
         <Field label="FC máxima que ve el paciente (opcional)"><Num value={it.fcTope} onInput={(v) => set({ fcTope: v })} /></Field>
+        <Field label="Avisarme para avanzar tras estas sesiones seguidas con Borg bajo (opcional)" hint="Con este dato decidís vos: al paciente no se le ofrece avanzar."><Num value={it.advN} placeholder="Regla general" onInput={(v) => set({ advN: v })} /></Field>
       </div>
       {bikeLoadMissing(it) && <p class="small" style="color:var(--amb)">{BIKE_LOAD_NOTICE}</p>}
       {m === 'caminata' && <p class="small muted">La intensidad se guía solo por el Borg. En casa, cada 4 sesiones en rango se ofrece el escalón siguiente.</p>}
