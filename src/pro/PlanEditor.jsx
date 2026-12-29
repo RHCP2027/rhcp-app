@@ -351,6 +351,10 @@ function AerobicForm({ it, set, vmax, ti, sk }) {
       {m === 'cinta' && num(vmax) && <p class="small muted">Velocidad máxima del test incremental: {String(vmax).replace('.', ',')} km/h. Entrada en calor y vuelta a la calma al 50 %, 3 min.</p>}
       {m === 'bici' && <p class="small muted">Nivel de resistencia de la bici y RPM. La intensidad se controla con el Borg.</p>}
       {m === 'bici' && num(ti?.nivel) && <p class="small muted">Test incremental: nivel máximo {ti.nivel}{num(ti.rpm) ? ` a ${ti.rpm} rpm` : ''}. El nivel de trabajo lo elegís vos.</p>}
+      <div class="grid2">
+        {m === 'bici' && <Field label="Nivel en entrada en calor y vuelta a la calma"><Num value={it.warmLvl} placeholder="Suave" onInput={(v) => set({ warmLvl: v })} /></Field>}
+        <Field label="FC máxima que ve el paciente (opcional)"><Num value={it.fcTope} onInput={(v) => set({ fcTope: v })} /></Field>
+      </div>
       {bikeLoadMissing(it) && <p class="small" style="color:var(--amb)">{BIKE_LOAD_NOTICE}</p>}
       {m === 'caminata' && <p class="small muted">La intensidad se guía solo por el Borg. En casa, cada 4 sesiones en rango se ofrece el escalón siguiente.</p>}
       <div class="row-sb"><b>Escalera</b>

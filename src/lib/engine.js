@@ -96,7 +96,21 @@ export function aerobicStepShort(step, modality) {
 export function warmText(item, vmax) {
   const m = item.modality
   if (m === 'cinta' && num(vmax)) return `${fmt1(num(vmax) * 0.5)} km/h · 3 min`
+  if (m === 'bici' && num(item.warmLvl)) return `Nivel ${item.warmLvl} · 3 min`
   return 'Suave · 3 min'
+}
+
+// Sesión aeróbica en orden, un renglón por tramo. El HIIT queda resumido: tiene demasiadas repeticiones.
+export function aerobicPhases(item, vmax) {
+  const step = item.ladder?.[item.step]
+  if (!step || step.k === 'HIIT') return null
+  const m = item.modality, w = step.w || {}, r = step.r || {}
+  const ends = warmText(item, vmax).split(' · ')
+  const end = { load: ends[0], t: ends[1] }
+  const hi = { load: intensity(w, m, vmax, 'Rápido') || 'Rápido', t: fmtT(w.t), hi: true }
+  const lo = { load: intensity(r, m, vmax, 'Suave') || 'Suave', t: fmtT(r.t) }
+  const main = step.k === 'continuo' ? [hi] : Array.from({ length: num(step.reps) || 1 }, () => [hi, lo]).flat()
+  return [{ ...end, note: 'Entrada en calor' }, ...main, { ...end, note: 'Vuelta a la calma' }]
 }
 
 export function sessionMinutes(step) {
