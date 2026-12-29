@@ -100,7 +100,7 @@ export function AerobicBlock({ item, range, vmax, print = false }) {
   const phases = aerobicPhases(item, vmax)
   return (
     <div class="aero">
-      <div class="row"><span style="font-size:1.8rem">{ICON[item.modality] || '🏃'}</span><b>{MODALITIES[item.modality]}</b> <span class="borg-chip">Borg {fmtBorg(range)}</span>{num(item.fcTope) !== null && <span class="fc-chip">FC hasta {item.fcTope}</span>}</div>
+      <div class="row"><span style="font-size:1.8rem">{ICON[item.modality] || '🏃'}</span><b>{MODALITIES[item.modality]}</b> <span class="borg-chip">Borg {fmtBorg(range)}</span>{num(item.fcTope) !== null && <span class="fc-chip">FC límite {item.fcTope}</span>}</div>
       {phases ? <>
         <ol class="phases">{phases.map((p) => (
           <li class={p.hi ? 'hi' : ''}><b>{p.load}</b><span class="t">{p.t}</span>{p.note && <span class="note">{p.note}</span>}</li>
