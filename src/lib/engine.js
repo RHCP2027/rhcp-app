@@ -190,7 +190,7 @@ export function entriesFor(logs, itemId) {
   for (const l of logs || []) {
     if (l.kind !== 'sesion') continue
     const e = l.data?.items?.[itemId]
-    if (e && e.done !== false) out.push({ ...e, date: l.date, logId: l.id, created_at: l.created_at, reviewed: !!l.reviewed_at })
+    if (e && e.done !== false) out.push({ ...e, symptoms: l.data?.symptoms || [], date: l.date, logId: l.id, created_at: l.created_at, reviewed: !!l.reviewed_at })
   }
   return out.sort((a, b) => (a.created_at || a.date).localeCompare(b.created_at || b.date))
 }
@@ -207,7 +207,7 @@ function lastResponse(logs, itemId, step) {
 
 // Evalúa un ítem: oferta de progresión y avisos clínicos.
 export function evaluateItem(item, sectionKey, section, logs) {
-  const res = { offer: false, reason: '', status: null, noEficaz: false, lastStep: false, subiRitmo: false, reevaluar: false, lastEntry: null }
+  const res = { offer: false, reason: '', status: null, noEficaz: false, lastStep: false, subiRitmo: false, reevaluar: false, ready: null, lastEntry: null }
   const ladder = item.ladder || []
   res.lastStep = item.step >= ladder.length - 1
   if (item.type !== 'aerobico' && item.type !== 'fuerza' && item.type !== 'funcional') return res
@@ -221,6 +221,16 @@ export function evaluateItem(item, sectionKey, section, logs) {
     const range = item.borg || section.borg
     const cls = ent.map((e) => classify(e.bd, e.bm, range))
     res.status = cls[cls.length - 1] || null
+    // Regla propia del ejercicio: avisa solo al profesional, que decide. El paciente no recibe la oferta.
+    const n = num(item.advN)
+    if (n) {
+      const lastN = ent.slice(-n)
+      const top = num(item.fcTope)
+      const ok = (e) => num(e.bd) !== null && num(e.bm) !== null && classify(e.bd, e.bm, range) === 'bajo' &&
+        !e.symptoms?.length && !(top && num(e.fcmax) > top)
+      if (lastN.length === n && lastN.every(ok)) res.ready = lastN
+      return res
+    }
     const walkHome = item.modality === 'caminata' && sectionKey === 'casa'
     if (walkHome) {
       if (res.status === 'bajo') { res.subiRitmo = true; res.noEficaz = true }
@@ -317,6 +327,7 @@ export function plannedPerWeek(plan) {
 }
 
 // ---------- Avisos para el profesional ----------
+const range0 = (it, s) => (it.borg || s.borg)[0]
 // prioridad: 1 alarma, 2 síntomas, 3 estímulo no eficaz, 4 Borg sobre rango, 5 progresión, 6 falta de registro
 export function patientAlerts(patient, logs, exName = (id) => id) {
   const plan = patient.plan || {}
@@ -339,6 +350,8 @@ export function patientAlerts(patient, logs, exName = (id) => id) {
         if (!ref || ref.it.type !== 'aerobico') continue
         const range = ref.it.borg || plan.sections[ref.sk].borg
         if (classify(e.bd, e.bm, range) === 'sobre') alerts.push({ p: 4, kind: 'Borg sobre el rango', text: `${label(ref.it)}: disnea ${e.bd ?? '–'}, MMII ${e.bm ?? '–'} (${fmtDate(l.date)})`, logId: l.id })
+        const top = num(ref.it.fcTope)
+        if (top && num(e.fcmax) > top) alerts.push({ p: 4, kind: 'FC sobre el límite', text: `${label(ref.it)}: ${e.fcmax} lpm, límite ${top} (${fmtDate(l.date)})`, logId: l.id })
       }
     }
     if (l.kind === 'oferta') {
@@ -358,6 +371,10 @@ export function patientAlerts(patient, logs, exName = (id) => id) {
     }
     if (ev.reevaluar && it.type !== 'aerobico' && fresh) {
       alerts.push({ p: 5, kind: 'Reevaluación', text: `${label(it)}: completó la escalera. Reevaluar ${it.modo === 'kg' ? 'el 1RM' : 'o pasar a una variante más difícil'}.`, logId: ev.lastEntry.logId })
+    }
+    if (ev.ready && fresh) {
+      const vals = (k) => ev.ready.map((e) => num(e[k]) ?? 'sin dato').join(', ')
+      alerts.push({ p: 5, kind: 'Listo para avanzar', text: `${label(it)}: ${ev.ready.length} sesiones seguidas con Borg menor a ${String(range0(it, s)).replace('.', ',')}. FC más alta: ${vals('fcmax')}. Saturación: ${vals('spo2')}. Decidís vos.`, logId: ev.lastEntry.logId })
     }
     if (ev.offer) {
       alerts.push({ p: 5, kind: 'Progresión', text: sk === 'casa' ? `${label(it)}: cumple el criterio. Se le ofrece avanzar.` : `${label(it)}: cumple el criterio para avanzar (presencial, decidís vos).`, logId: null, itemId: id, section: sk })
