@@ -1,6 +1,6 @@
 import { useState } from 'preact/hooks'
 import { imgUrl, videoUrl } from '../lib/api.js'
-import { itemDose, warmText, fmtBorg, aerobicStepText } from '../lib/engine.js'
+import { itemDose, warmText, fmtBorg, aerobicStepText, aerobicPhases, sessionMinutes, num } from '../lib/engine.js'
 import { MODALITIES, BALANCE_LEVELS } from '../lib/defaults.js'
 import { SpeakBtn } from '../ui/ui.jsx'
 import { capSentences } from '../lib/text.js'
@@ -88,17 +88,29 @@ const ICON = { cinta: '🏃', bici: '🚴', caminata: '🚶' }
 
 export function aerobicSpeech(item, range, vmax) {
   const step = item.ladder?.[item.step]
-  return `${MODALITIES[item.modality]}. Entrada en calor: ${warmText(item, vmax)}. Parte principal: ${aerobicStepText(step, item.modality, vmax)}. Borg ${fmtBorg(range)}. Vuelta a la calma: suave, 3 minutos.`
+  const phases = aerobicPhases(item, vmax)
+  const main = phases
+    ? phases.map((p, i) => `${i + 1}: ${p.note ? `${p.note}, ` : ''}${p.load}, ${p.t}`).join('. ')
+    : `Entrada en calor: ${warmText(item, vmax)}. Parte principal: ${aerobicStepText(step, item.modality, vmax)}. Vuelta a la calma: ${warmText(item, vmax)}`
+  return `${MODALITIES[item.modality]}. ${main}. Borg ${fmtBorg(range)}.${num(item.fcTope) ? ` No pases de ${item.fcTope} pulsaciones.` : ''}`
 }
 
 export function AerobicBlock({ item, range, vmax, print = false }) {
   const step = item.ladder?.[item.step]
+  const phases = aerobicPhases(item, vmax)
   return (
     <div class="aero">
-      <div class="row"><span style="font-size:1.8rem">{ICON[item.modality] || '🏃'}</span><b>{MODALITIES[item.modality]}</b> <span class="borg-chip">Borg {fmtBorg(range)}</span></div>
-      <div class="small muted mt">Entrada en calor: {warmText(item, vmax)}</div>
-      <div class="aero-dose">{aerobicStepText(step, item.modality, vmax)}</div>
-      <div class="small muted">Vuelta a la calma: suave · 3 min</div>
+      <div class="row"><span style="font-size:1.8rem">{ICON[item.modality] || '🏃'}</span><b>{MODALITIES[item.modality]}</b> <span class="borg-chip">Borg {fmtBorg(range)}</span>{num(item.fcTope) !== null && <span class="fc-chip">FC límite {item.fcTope}</span>}</div>
+      {phases ? <>
+        <ol class="phases">{phases.map((p) => (
+          <li class={p.hi ? 'hi' : ''}><b>{p.load}</b><span class="t">{p.t}</span>{p.note && <span class="note">{p.note}</span>}</li>
+        ))}</ol>
+        <div class="small muted">Total: {sessionMinutes(step)} min</div>
+      </> : <>
+        <div class="small muted mt">Entrada en calor: {warmText(item, vmax)}</div>
+        <div class="aero-dose">{aerobicStepText(step, item.modality, vmax)}</div>
+        <div class="small muted">Vuelta a la calma: {warmText(item, vmax)}</div>
+      </>}
       {!print && <div class="mt"><SpeakBtn text={aerobicSpeech(item, range, vmax)} /></div>}
     </div>
   )
