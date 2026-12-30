@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks'
 import { imgUrl, videoUrl } from '../lib/api.js'
 import { itemDose, warmText, fmtBorg, aerobicStepText, aerobicPhases, sessionMinutes, num } from '../lib/engine.js'
-import { MODALITIES, BALANCE_LEVELS } from '../lib/defaults.js'
+import { MODALITIES, BALANCE_LEVELS, BLOCK_PAUSE } from '../lib/defaults.js'
 import { SpeakBtn } from '../ui/ui.jsx'
 import { capSentences } from '../lib/text.js'
 
@@ -56,7 +56,8 @@ export function ExerciseRow({ item, exById, vmax, open = false, print = false, d
   const extra = []
   if (item.type === 'equilibrio') { if (item.near) extra.push('Hacelo cerca de un apoyo.') }
   if (item.note) extra.push(capSentences(item.note))
-  const pause = (item.type === 'fuerza' || item.type === 'funcional') ? 'Pausa entre series: 1 a 2 min.' : ''
+  const pause = (item.type !== 'flexibilidad' && BLOCK_PAUSE[item.blk]) ? `Pausa entre series: ${BLOCK_PAUSE[item.blk]}.`
+    : (item.type === 'fuerza' || item.type === 'funcional') ? 'Pausa entre series: 1 a 2 min.' : ''
   const speech = `${name}. ${dose}. ${how} ${care} ${extra.join(' ')}`
   return (
     <div class="ex">
