@@ -274,7 +274,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved, ti, preview }) {
       for (const it of its) {
         const k = it.type
         const e = items[it.id] || {}
-        if (k === 'aerobico') out[it.id] = { step: it.step, bd: e.bd ?? null, bm: e.bm ?? null, fcmax: e.fcmax || null, fcmin: e.fcmin || null, spo2: e.spo2 || null }
+        if (k === 'aerobico') out[it.id] = { step: it.step, bd: e.bd ?? null, bm: e.bm ?? null, fcmax: e.fcmax || null, spo2: e.spo2 || null }
         else if (k === 'fuerza' || k === 'funcional') { if (e.skip) continue; out[it.id] = { step: it.step, rir: e.rir ?? null } }
         else out[it.id] = { done: true, cx: e.cx ?? null }
       }
@@ -310,9 +310,8 @@ function Registro({ v, plan, exById, token, onClose, onSaved, ti, preview }) {
                   <BorgPicker value={e.bm} onChange={(x) => set(it.id, 'bm', x)} range={range} />
                   <details class="mt">
                     <summary class="link-btn">Si te tomaste los valores</summary>
-                    <div class="grid3 mt">
+                    <div class="grid2 mt">
                       <label class="field"><span class="field-label">FC más alta</span><Num value={e.fcmax} onInput={(x) => set(it.id, 'fcmax', x)} /></label>
-                      <label class="field"><span class="field-label">FC más baja</span><Num value={e.fcmin} onInput={(x) => set(it.id, 'fcmin', x)} /></label>
                       <label class="field"><span class="field-label">Saturación más baja (%)</span><Num value={e.spo2} onInput={(x) => set(it.id, 'spo2', x)} /></label>
                     </div>
                   </details>
