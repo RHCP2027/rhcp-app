@@ -21,7 +21,7 @@ export const EJERCICIOS = [
   { id: 'dorsales_maquina', name: 'Dorsales en máquina', cat: 'fuerza', modo: 'kg', images: ['dorsales_en_maquina.jpg'],
     how: 'Sentate en la máquina y tomá la barra con las manos más abiertas que los hombros. Llevá la barra hacia el pecho bajando los codos. Volvé despacio a estirar los brazos.',
     care: 'No lleves la barra detrás de la nuca y no tires con el cuerpo hacia atrás.' },
-  { id: 'face_pull', name: 'Face pull con banda', cat: 'fuerza', modo: 'kg', images: ['face_pull.jpg', 'face_pull_varon_joven.jpg'],
+  { id: 'face_pull', name: 'Face pull con banda', cat: 'fuerza', modo: 'kg', images: ['face_pull.jpg', 'face_pull_varon_joven.jpg'], video: 'face_pull_varon_joven.mp4',
     how: 'Codos altos.\nManos hacia la cara.\nJuntá las escápulas.',
     care: 'Mantené los hombros bajos, lejos de las orejas.' },
   { id: 'peso_muerto_barra', name: 'Peso muerto con barra', cat: 'fuerza', modo: 'kg', images: ['peso_muerto_con_barra.jpg'],
