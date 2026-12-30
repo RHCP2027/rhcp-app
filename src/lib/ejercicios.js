@@ -101,7 +101,7 @@ export const EJERCICIOS = [
   { id: 'subidas_escalon', name: 'Subidas al escalón', cat: 'funcional', modo: 'reps', images: ['subidas_al_escalon.jpg', 'subidas_al_escalon_mujer.jpg'],
     how: 'De pie frente al escalón, tomado de la baranda. Subí un pie y después el otro. Bajá de a uno.',
     care: 'Tomate de la baranda y apoyá el pie completo.' },
-  { id: 'subidas_step_lateral', name: 'Subidas laterales al step', cat: 'funcional', modo: 'reps', images: ['subidas_al_step_lateral.jpg', 'subida_lateral_varon_joven.jpg'],
+  { id: 'subidas_step_lateral', name: 'Subidas laterales al step', cat: 'funcional', modo: 'reps', images: ['subidas_al_step_lateral.jpg', 'subida_lateral_varon_joven_2.jpg'],
     how: 'Subí primero la pierna más cercana al step.\nDespués subí la otra.\nBajá despacio.',
     care: 'Usá un step firme y apoyá el pie completo.' },
   { id: 'puente_gluteo_unipodal', name: 'Puente de glúteo a una pierna', cat: 'funcional', modo: 'reps', images: ['puente_gluteo_unipodal.jpg'],
