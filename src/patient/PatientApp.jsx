@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'preact/hooks'
 import { api } from '../lib/api.js'
 import { DAY_NAMES, PATIENT_COMPONENTS, SYMPTOMS, DEFAULT_CARE, DEFAULT_ALARM, DEFAULT_SIGNS } from '../lib/defaults.js'
-import { evaluateItem, weekCount, fmtBorg, todayISO, itemDose, num, todayIdx, itemDays, routineText, planGroups, groupDays, groupFreq, groupFreqText } from '../lib/engine.js'
+import { evaluateItem, fmtBorg, todayISO, itemDose, num, todayIdx, itemDays, planGroups } from '../lib/engine.js'
 import { Btn, Loading, SpeakBtn, Sheet, BorgPicker, Choice, Scale10, Num, Area, Card, toast, Toaster, nav } from '../ui/ui.jsx'
-import { ExerciseRow, AerobicBlock, exInfo } from './parts.jsx'
+import { exInfo } from './parts.jsx'
+import { DayStrip, WeekList, PartTabs, PartView, partsOf, onDay } from './dayview.jsx'
 import { PrintPlan } from './PrintPlan.jsx'
 import { speak } from '../lib/speech.js'
 import { lines, capSentences } from '../lib/text.js'
@@ -42,6 +43,7 @@ export function PatientScreens({ v, token, sub, load, preview = null }) {
   const [tab, setTab] = useState('hoy')
   const [reg, setReg] = useState(false)
   const [alarm, setAlarm] = useState(false)
+  const [off, setOff] = useState(0)
   const day = preview ? preview.day : todayIdx()
   const pdfTo = preview ? preview.pdf : `#/p/${token}/pdf`
 
@@ -53,17 +55,20 @@ export function PatientScreens({ v, token, sub, load, preview = null }) {
   const signs = plan.signs || settings.signs || DEFAULT_SIGNS
   const contacts = plan.contacts?.length ? plan.contacts : settings.contacts || []
 
+  const casa = plan.sections?.casa
+
   if (sub === 'pdf') return <PrintPlan name={v.first_name} plan={plan} exById={exById} vmax={v.vmax} care={care} signs={signs} alarm={alarmText} contacts={contacts} back={`#/p/${token}`} />
 
   return (
     <div class="p-app">
       <div class="p-head">
-        <h1>Hola, {v.first_name}</h1>
-        <p>{tab === 'hoy' ? 'Esto es lo que te toca.' : tab === 'plan' ? 'Tu plan de la semana.' : 'Cuidados y qué hacer si te sentís mal.'}</p>
+        <h1>{tab === 'hoy' ? `Hola, ${v.first_name}` : tab === 'plan' ? 'Mi plan' : 'Cuidados'}</h1>
+        {tab === 'hoy' && casa?.on && casa.items?.length ? <DayStrip casa={casa} ti={day} off={off} setOff={setOff} logs={v.logs} />
+          : <p>{tab === 'hoy' ? 'Esto es lo que te toca.' : tab === 'plan' ? 'Qué te toca cada día.' : 'Y qué hacer si te sentís mal.'}</p>}
       </div>
       <div class="p-body">
-        {tab === 'hoy' && <Hoy v={v} plan={plan} exById={exById} token={token} ti={day} preview={!!preview} onReg={() => setReg(true)} reload={load} />}
-        {tab === 'plan' && <MiPlan v={v} plan={plan} exById={exById} pdfTo={pdfTo} />}
+        {tab === 'hoy' && <Hoy v={v} plan={plan} exById={exById} token={token} ti={day} off={off} setOff={setOff} preview={!!preview} onReg={() => setReg(true)} reload={load} />}
+        {tab === 'plan' && <MiPlan v={v} plan={plan} exById={exById} pdfTo={pdfTo} ti={day} />}
         {tab === 'cuidados' && <Cuidados care={care} signs={signs} alarm={alarmText} contacts={contacts} />}
       </div>
       <nav class="p-nav">
@@ -79,23 +84,11 @@ export function PatientScreens({ v, token, sub, load, preview = null }) {
   )
 }
 
-function Dots({ done, total }) {
-  if (!total) return null
-  return (
-    <span class="dots" aria-label={`${done} de ${total} esta semana`}>
-      {Array.from({ length: total }, (_, i) => <span class={`dot ${i < done ? 'on' : ''}`} />)}
-      <span>{done} de {total}</span>
-    </span>
-  )
-}
-
-// Rutina A, después B, después los ejercicios sin letra.
-const byRoutine = (items) => [...items].sort((a, b) => (a.rut || 'Z').localeCompare(b.rut || 'Z'))
-const nextParts = (items) => [...new Set(items.map((it) => (it.blk && it.type !== 'aerobico' ? 'rutina de ejercicios' : PATIENT_COMPONENTS[it.type].toLowerCase())))]
+const nextParts = (items) => partsOf(items).map((p) => p.label.toLowerCase())
 
 const PREVIEW_MSG = 'Vista previa: no se guarda nada.'
 
-function Hoy({ v, plan, exById, token, onReg, reload, ti, preview }) {
+function Hoy({ v, plan, exById, token, onReg, reload, ti, off, setOff, preview }) {
   const casa = plan.sections?.casa
   const pres = plan.sections?.presencial
   const hasCasa = casa?.on && casa.items?.length
@@ -103,19 +96,20 @@ function Hoy({ v, plan, exById, token, onReg, reload, ti, preview }) {
   const offers = evals.filter(([, e]) => e.offer)
   const subi = evals.filter(([, e]) => e.subiRitmo)
   const [busy, setBusy] = useState(false)
-  const all = hasCasa ? planGroups(casa.items) : []
-  const anyDays = all.some((g) => groupDays(casa, g.items).length)
-  const isToday = (it) => { const d = itemDays(casa, it); return !d.length || d.includes(ti) }
-  const todayGroups = planGroups(hasCasa ? casa.items.filter(isToday) : [])
-  const full = (k) => all.find((g) => g.key === k).items
+  const di = (ti + off + 7) % 7
+  const anyDays = hasCasa && casa.items.some((it) => itemDays(casa, it).length)
+  const parts = partsOf(hasCasa ? onDay(casa, di) : [])
+  const [pick, setPick] = useState('')
+  useEffect(() => setPick(''), [off])
+  const part = parts.find((p) => p.key === pick) || parts[0]
   let rest = null
-  if (anyDays && !todayGroups.length) {
+  if (anyDays && !parts.length) {
     rest = {}
     for (let i = 1; i <= 7; i++) {
-      const idx = (ti + i) % 7
+      const idx = (di + i) % 7
       const comps = nextParts(casa.items.filter((it) => itemDays(casa, it).includes(idx)))
       if (comps.length) {
-        rest.next = { when: i === 1 ? 'mañana' : `el ${DAY_NAMES[idx]}`, what: comps.length > 1 ? `${comps.slice(0, -1).join(', ')} y ${comps[comps.length - 1]}` : comps[0] }
+        rest.next = { when: i + off === 0 ? 'hoy' : i + off === 1 ? 'mañana' : `el ${DAY_NAMES[idx]}`, what: comps.length > 1 ? `${comps.slice(0, -1).join(', ')} y ${comps[comps.length - 1]}` : comps[0] }
         break
       }
     }
@@ -164,42 +158,49 @@ function Hoy({ v, plan, exById, token, onReg, reload, ti, preview }) {
         <div class="banner banner-up"><h2 style="margin:0">Subí el ritmo</h2><p style="margin:4px 0 0">La última vez te costó menos de lo buscado. Caminá un poco más rápido en la parte rápida.</p></div>
       ))}
       {!plan.message && !offers.length && !subi.length && <div style="height:4px" />}
+      <h2 class="day-t">{off === 0 ? 'Hoy' : off === -1 ? 'Ayer' : off === 1 ? 'Mañana' : ''}{Math.abs(off) < 2 ? ', ' : ''}{Math.abs(off) < 2 ? DAY_NAMES[di] : cap(DAY_NAMES[di])}</h2>
       {rest && (
         <Card>
-          <h2>Hoy es día de descanso</h2>
+          <h2>Día de descanso</h2>
           {rest.next && <p style="margin:0">Próximo: <b>{rest.next.when}</b>, {rest.next.what}.</p>}
         </Card>
       )}
-      {todayGroups.map(({ key: k, label, items }) => (
-        <Card>
-          <div class="comp-title">
-            <h2>{label}</h2>
-            <Dots done={weekCount(v.logs, 'casa', full(k))} total={groupFreq(casa, full(k))} />
-          </div>
-          {k === 'aerobico'
-            ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
-            : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} />)}
-        </Card>
-      ))}
-      <Btn block class="btn-big" onClick={onReg}>Registrar lo que hice hoy</Btn>
+      <PartTabs parts={parts} cur={part?.key} onPick={setPick} />
+      {part && <PartView part={part} casa={casa} exById={exById} vmax={v.vmax} logs={v.logs} />}
+      {off === 0
+        ? <Btn block class="btn-big" onClick={onReg}>Registrar lo que hice hoy</Btn>
+        : <Btn block kind="line" onClick={() => { setOff(0); scrollTo(0, 0) }}>Volver a hoy</Btn>}
       <div style="height:8px" />
     </div>
   )
 }
 
-function MiPlan({ v, plan, exById, pdfTo }) {
+const cap = (t) => t[0].toUpperCase() + t.slice(1)
+
+// La semana completa de un vistazo; al tocar un día se abre lo que toca.
+function MiPlan({ v, plan, exById, pdfTo, ti }) {
   const casa = plan.sections?.casa
+  const [d, setD] = useState(null)
+  const [pick, setPick] = useState('')
+  if (!casa?.on || !casa.items?.length) return <div class="stack mt"><Card><p>Tus sesiones son presenciales con el equipo.</p></Card></div>
+  const go = (x) => { setD(x); setPick(''); scrollTo(0, 0) }
+  if (d !== null) {
+    const parts = partsOf(onDay(casa, d))
+    const part = parts.find((p) => p.key === pick) || parts[0]
+    return (
+      <div class="stack" style="padding-top:22px">
+        <div class="row"><Btn kind="line" class="btn-sm" onClick={() => go(null)}>‹ Semana</Btn><h2 style="margin:0">{cap(DAY_NAMES[d])}</h2></div>
+        <PartTabs parts={parts} cur={part.key} onPick={setPick} />
+        <PartView part={part} casa={casa} exById={exById} vmax={v.vmax} logs={v.logs} week={false} />
+        <div style="height:8px" />
+      </div>
+    )
+  }
   return (
-    <div class="stack">
-      <div class="row mt" style="justify-content:flex-end"><Btn kind="ghost" onClick={() => nav(pdfTo)}>Descargar PDF</Btn></div>
-      {casa?.on && casa.items?.length ? planGroups(byRoutine(casa.items)).map(({ key: k, label, items }) => (
-        <Card>
-          <div class="comp-title"><h2>{label}</h2><span class="badge">{groupFreqText(casa, items)}</span></div>
-          {k === 'aerobico'
-            ? items.map((it) => <AerobicBlock item={it} range={it.borg || casa.borg} vmax={v.vmax} />)
-            : items.map((it) => <ExerciseRow item={it} exById={exById} vmax={v.vmax} days={routineText(casa, it)} />)}
-        </Card>
-      )) : <Card><p>Tus sesiones son presenciales con el equipo.</p></Card>}
+    <div class="stack" style="padding-top:22px">
+      <WeekList casa={casa} ti={ti} onPick={go} />
+      <Btn block kind="line" onClick={() => nav(pdfTo)}>Descargar PDF</Btn>
+      <div style="height:8px" />
     </div>
   )
 }
