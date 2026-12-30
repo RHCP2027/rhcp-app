@@ -256,7 +256,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved, ti, preview }) {
   const casa = plan.sections.casa
   // Los ejercicios de la otra rutina quedan aparte, para no registrarlos por error.
   const [other, setOther] = useState(false)
-  const offToday = (it) => { const d = itemDays(casa, it); return !!it.rut && d.length > 0 && !d.includes(ti) }
+  const offToday = (it) => { const d = itemDays(casa, it); return !!(it.rut || it.blk) && d.length > 0 && !d.includes(ti) }
   const hasOther = casa.items.some(offToday)
   const gs = planGroups(casa.items.filter((it) => other || !offToday(it)))
   const [did, setDid] = useState({})
