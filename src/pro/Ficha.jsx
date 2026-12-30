@@ -99,7 +99,7 @@ export function Ficha({ p, lib, save }) {
             <thead><tr><th>Ejercicio</th><th>Test</th><th>1RM estimado</th></tr></thead>
             <tbody>{tests.map((it) => (
               <tr><td>{name(it.exId)}</td>
-                <td>{it.modo === 'kg' ? `${it.test.kg || '–'} kg × ${it.test.reps || '–'}` : it.modo === 'seg' ? `${it.test.max || '–'} s máx.` : `${it.test.max || '–'} rep. máx.`}</td>
+                <td>{it.modo === 'kg' ? `${it.test.kg || '–'} kg × ${it.test.reps || '–'}` : it.modo === 'seg' ? `${it.test.max || '–'} s máx.` : `${it.test.max || '–'} ${it.modo === 'pasos' ? 'pasos' : 'rep.'} máx.`}</td>
                 <td>{it.modo === 'kg' && oneRM(it.test.kg, it.test.reps) ? `${Math.round(oneRM(it.test.kg, it.test.reps))} kg` : '–'}</td></tr>
             ))}</tbody>
           </table>

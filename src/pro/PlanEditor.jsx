@@ -272,7 +272,7 @@ function StrengthForm({ it, set }) {
       <div class="grid2">
         <Field label="Dosis por">
           <Select value={it.modo} onChange={(v) => { if (v !== it.modo && confirm('Se reemplaza la escalera por la base de este modo. ¿Seguir?')) set({ modo: v, ladder: baseStrengthLadder(v), step: 0, test: {} }) }}
-            options={{ kg: 'Carga (kg, test submáximo)', reps: 'Repeticiones máximas', seg: 'Tiempo máximo' }} />
+            options={{ kg: 'Carga (kg, test submáximo)', reps: 'Repeticiones máximas', seg: 'Tiempo máximo', pasos: 'Pasos' }} />
         </Field>
       </div>
       {it.modo === 'kg' ? (
@@ -285,8 +285,8 @@ function StrengthForm({ it, set }) {
         </div>
       ) : (
         <div class="grid2">
-          <Field label={it.modo === 'seg' ? 'Tiempo máximo (s)' : 'Repeticiones máximas'}><Num value={t.max} onInput={(v) => setT({ max: v })} /></Field>
-          {!num(t.max) && <Field label={it.modo === 'seg' ? 'Sin test: segundos' : 'Sin test: repeticiones'}><Num value={it.manual} onInput={(v) => set({ manual: v })} /></Field>}
+          <Field label={it.modo === 'seg' ? 'Tiempo máximo (s)' : it.modo === 'pasos' ? 'Pasos máximos' : 'Repeticiones máximas'}><Num value={t.max} onInput={(v) => setT({ max: v })} /></Field>
+          {!num(t.max) && <Field label={it.modo === 'seg' ? 'Sin test: segundos' : it.modo === 'pasos' ? 'Sin test: pasos' : 'Sin test: repeticiones'}><Num value={it.manual} onInput={(v) => set({ manual: v })} /></Field>}
         </div>
       )}
       <div>

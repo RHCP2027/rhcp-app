@@ -144,7 +144,7 @@ export function strengthDose(item, step = item.ladder?.[item.step]) {
     return { text: `${step.sets} × ${s ? fmtT(s) : '…'}`, sets: step.sets, sec: s }
   }
   const r = max ? Math.floor((max * step.pct) / 100) : num(item.manual)
-  return { text: `${step.sets} × ${r || '…'}`, sets: step.sets, reps: r }
+  return { text: `${step.sets} × ${r || '…'}${item.modo === 'pasos' ? ' pasos' : ''}`, sets: step.sets, reps: r }
 }
 
 export function strengthStepShort(item, step) {

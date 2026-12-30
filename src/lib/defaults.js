@@ -20,6 +20,7 @@ export const COMPONENTS = {
 }
 // Momento de la sesión. Opcional: sin bloque, el ejercicio se agrupa por tipo.
 export const BLOCKS = { 1: 'Activación', 2: 'Principal', 3: 'Final' }
+export const BLOCK_PAUSE = { 1: '1 min', 2: '2 min', 3: '1 min' }
 export const PATIENT_COMPONENTS = {
   aerobico: 'Caminar o pedalear',
   fuerza: 'Fuerza',
