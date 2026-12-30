@@ -312,7 +312,7 @@ function Registro({ v, plan, exById, token, onClose, onSaved, ti, preview }) {
                     <summary class="link-btn">Si te tomaste los valores</summary>
                     <div class="grid3 mt">
                       <label class="field"><span class="field-label">FC más alta</span><Num value={e.fcmax} onInput={(x) => set(it.id, 'fcmax', x)} /></label>
-                      <label class="field"><span class="field-label">FC más baja (si fue rara)</span><Num value={e.fcmin} onInput={(x) => set(it.id, 'fcmin', x)} /></label>
+                      <label class="field"><span class="field-label">FC más baja</span><Num value={e.fcmin} onInput={(x) => set(it.id, 'fcmin', x)} /></label>
                       <label class="field"><span class="field-label">Saturación más baja (%)</span><Num value={e.spo2} onInput={(x) => set(it.id, 'spo2', x)} /></label>
                     </div>
                   </details>
